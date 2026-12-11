@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 build-logs/
 .venv/
+# The owner's Firebase config (see branding/firebase/README.md).
+branding/firebase/*
+!branding/firebase/README.md
