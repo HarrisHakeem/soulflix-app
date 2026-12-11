@@ -91,7 +91,7 @@ fail() {
 UPSTREAM_URL=$(git -C upstream remote get-url origin 2>/dev/null || echo "")
 if [ "$DRY" -eq 1 ]; then
   echo "== dry run: temp clone of upstream at $TAG (submodule stays at ${OLD_TAG:-?})"
-  git clone -q upstream "$TMP/upstream" || fail "could not clone upstream"
+  git -c advice.detachedHead=false clone -q upstream "$TMP/upstream" || fail "could not clone upstream"
   UP_GIT=(git -C "$TMP/upstream")
   FETCH_FROM=${UPSTREAM_URL:-origin}
 else
