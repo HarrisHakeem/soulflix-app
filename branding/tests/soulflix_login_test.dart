@@ -241,6 +241,15 @@ void main() {
     ],
   );
 
+  // Declared before pumpApp: a Dart local function cannot be used
+  // above its declaration.
+  /// Spinners never settle, so step the clock instead of pumpAndSettle.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> pumpApp(WidgetTester tester, String location) async {
     tester.view.physicalSize = const Size(1200, 2000);
     tester.view.devicePixelRatio = 1.0;
@@ -254,13 +263,6 @@ void main() {
       ),
     );
     await settle(tester);
-  }
-
-  /// Spinners never settle, so step the clock instead of pumpAndSettle.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
   }
 
   /// Drops the screens, which stops the Quick Connect poll timer.
