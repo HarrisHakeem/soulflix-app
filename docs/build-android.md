@@ -6,8 +6,8 @@ Everything runs on your Mac in Terminal from the repo folder.
 ```
 ./scripts/build-android.sh --setup
 ```
-This installs a JDK (Zulu 17) and the Android command-line tools with Homebrew, installs the SDK
-packages (platform-tools, `platforms;android-36`, `build-tools;36.0.0`), points Flutter at the SDK, and runs
+This installs a JDK (Zulu 17; the build accepts JDK 17 to 21) and the Android command-line tools with Homebrew, installs the SDK
+packages (platform-tools, `platforms;android-36`, `build-tools;36.0.0`, NDK 28.2.13676358, CMake 3.22.1; a large download), points Flutter at the SDK, and runs
 `flutter doctor --android-licenses` (answer `y` to each question). If Android Studio is installed, its bundled
 JDK is used automatically. It also creates the signing key if there is none.
 

@@ -79,7 +79,7 @@ def test_never_echoes_the_password():
             assert "$pw" not in s and "${pw" not in s and "$SOULFLIX_STORE_PW" not in s, s
     assert "openssl rand" in t
     assert "chmod 600" in t
-    assert '} > "$KEYPROPS"' in t
+    assert '} > "$tmp_props"' in t
     assert ":env" in t  # keytool reads the password from the environment, not argv
 
 
@@ -172,3 +172,178 @@ def test_cli_custom_apk_url_and_bad_url(tmp_path):
 
 def test_cli_missing_pubspec(tmp_path):
     assert wvj_main([str(tmp_path / "nope.yaml"), str(tmp_path / "o.json")]) == 1
+
+
+# --- behaviour with stubbed tools (failure paths) ---
+
+import os  # noqa: E402
+import shutil  # noqa: E402
+import stat  # noqa: E402
+
+SHEBANG = "#!/bin/bash\n"
+
+
+def _exe(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(SHEBANG + body)
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+
+
+@pytest.fixture
+def sandbox(tmp_path):
+    """A throwaway repo + HOME + fake toolchain; the real script runs against it."""
+    repo, home, bin_, sdk, jdk = (tmp_path / n for n in ("repo", "home", "bin", "sdk", "jdk"))
+    (repo / "scripts").mkdir(parents=True)
+    shutil.copy(SCRIPT, repo / "scripts" / "build-android.sh")
+    shutil.copy(REPO / "scripts/write_version_json.py", repo / "scripts/write_version_json.py")
+    (repo / "branding").mkdir()
+    (repo / "branding/private.env").write_text("SOULFLIX_SERVER_URL=https://example.invalid:8920\n")
+    (repo / "release").mkdir()
+    (repo / "release/version.json").write_text((REPO / "release/version.json").read_text())
+    (repo / "scripts/release_check.py").write_text("raise SystemExit(0)\n")
+    (repo / "scripts/apply_branding.py").write_text(
+        "import os, sys\n"
+        "if os.environ.get('STUB_BRANDING_FAIL'): sys.exit(1)\n"
+        "os.makedirs('build/android/app', exist_ok=True)\n"
+        "open('build/pubspec.yaml', 'w').write('name: x\\nversion: 1.0.0+1\\n')\n")
+    (repo / "requirements-dev.txt").write_text("")
+    # fake JDK 17, Android SDK, flutter, apksigner, keytool, gh
+    _exe(jdk / "bin/java", 'echo \'openjdk version "17.0.9" 2024-01-01\' >&2\n')
+    for d in ("platform-tools", "platforms/android-36"):
+        (sdk / d).mkdir(parents=True)
+    _exe(sdk / "build-tools/36.0.0/apksigner",
+         'echo "Signer #1 certificate DN: CN=SOULFLIX, O=Hakeem Harris"\n'
+         'echo "Signer #1 certificate SHA-256 digest: abc123"\n')
+    _exe(bin_ / "flutter",
+         'echo "$@" >> "$STUB_LOG_DIR/flutter-calls"\n'
+         '[ -n "$STUB_FLUTTER_FAIL" ] && exit 1\n'
+         'mkdir -p build/app/outputs/flutter-apk\n'
+         'echo apk > build/app/outputs/flutter-apk/app-mobile-release.apk\n')
+    _exe(bin_ / "keytool",
+         'echo called >> "$STUB_LOG_DIR/keytool-calls"\n'
+         '[ -n "$STUB_KEYTOOL_FAIL" ] && exit 1\n'
+         'while [ $# -gt 0 ]; do [ "$1" = -keystore ] && { echo key > "$2"; }; shift; done\n')
+    _exe(bin_ / "gh", 'echo "$@" >> "$STUB_LOG_DIR/gh-calls"\nexit 1\n')
+    (home / "Documents/SOULFLIX App").mkdir(parents=True)
+    env = dict(os.environ, HOME=str(home), JAVA_HOME=str(jdk), ANDROID_HOME=str(sdk),
+               PATH=f"{bin_}:{os.environ['PATH']}", STUB_LOG_DIR=str(tmp_path),
+               SOULFLIX_SKIP_PYTHON_SETUP="1")
+    for k in ("STUB_FLUTTER_FAIL", "STUB_BRANDING_FAIL", "STUB_KEYTOOL_FAIL"):
+        env.pop(k, None)
+
+    class Box:
+        pass
+
+    b = Box()
+    b.repo, b.home, b.env, b.tmp = repo, home, env, tmp_path
+    b.signing = home / "Documents/SOULFLIX App/signing"
+
+    def add_key():
+        b.signing.mkdir(parents=True)
+        (b.signing / "soulflix-release.jks").write_text("key")
+        (b.signing / "keystore.properties").write_text("storePassword=x\nkeyAlias=soulflix\n")
+
+    def run(*args, **extra):
+        e = dict(env, **extra)
+        return subprocess.run(["bash", "scripts/build-android.sh", *args], cwd=repo, env=e,
+                              capture_output=True, text=True, timeout=60)
+
+    b.add_key, b.run = add_key, run
+    b.calls = lambda name: (tmp_path / name).read_text() if (tmp_path / name).exists() else ""
+    return b
+
+
+def test_stub_build_succeeds(sandbox):
+    sandbox.add_key()
+    r = sandbox.run()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (sandbox.repo / "dist/soulflix.apk").is_file()
+    assert json.loads((sandbox.repo / "dist/version.json").read_text())["version"] == "1.0.0"
+    calls = sandbox.calls("flutter-calls")
+    assert "--flavor mobile" in calls and "DISTRIBUTION_CHANNEL=apk" in calls
+    assert "example.invalid" not in r.stdout + r.stderr  # server URL never printed
+
+
+def _stale(sandbox):
+    sandbox.add_key()
+    dist = sandbox.repo / "dist"
+    dist.mkdir()
+    (dist / "soulflix.apk").write_text("STALE")
+    (dist / "version.json").write_text('{"version":"0.0.1","build":1,"apk_url":"https://x/a"}')
+    old = sandbox.repo / "build/build/app/outputs/flutter-apk"
+    old.mkdir(parents=True)
+    (old / "app-mobile-release.apk").write_text("STALE")
+    return dist
+
+
+def test_flutter_failure_stops_build_and_leaves_no_stale_output(sandbox):
+    dist = _stale(sandbox)
+    r = sandbox.run("--publish", STUB_FLUTTER_FAIL="1")
+    assert r.returncode != 0, r.stdout
+    assert not (dist / "soulflix.apk").exists()
+    assert not (dist / "version.json").exists()
+    assert "PASS" not in r.stdout
+    assert sandbox.calls("gh-calls") == ""
+
+
+def test_apply_branding_failure_stops_before_flutter(sandbox):
+    sandbox.add_key()
+    r = sandbox.run(STUB_BRANDING_FAIL="1")
+    assert r.returncode != 0
+    assert sandbox.calls("flutter-calls") == ""
+
+
+def test_version_json_failure_stops_build(sandbox):
+    sandbox.add_key()
+    (sandbox.repo / "scripts/apply_branding.py").write_text(
+        "import os\nos.makedirs('build/android/app', exist_ok=True)\n"
+        "open('build/pubspec.yaml', 'w').write('name: x\\n')\n")
+    r = sandbox.run("--publish")
+    assert r.returncode != 0
+    assert not (sandbox.repo / "dist/version.json").exists()
+    assert sandbox.calls("gh-calls") == ""
+
+
+def test_version_mismatch_with_release_json_stops_build(sandbox):
+    sandbox.add_key()
+    (sandbox.repo / "release/version.json").write_text(
+        '{"version":"9.9.9","build":9,"apk_url":"https://x/a.apk"}')
+    assert sandbox.run().returncode != 0
+
+
+@pytest.mark.parametrize("content", ["", "OTHER=1\n", "SOULFLIX_SERVER_URL=\n"])
+def test_missing_or_empty_server_url_aborts(sandbox, content):
+    sandbox.add_key()
+    (sandbox.repo / "branding/private.env").write_text(content)
+    r = sandbox.run()
+    assert r.returncode != 0
+    assert "SOULFLIX_SERVER_URL" in r.stdout + r.stderr
+    assert sandbox.calls("flutter-calls") == ""
+
+
+def test_key_creation_succeeds_atomically(sandbox):
+    r = sandbox.run()
+    assert r.returncode == 0, r.stdout + r.stderr
+    names = sorted(p.name for p in sandbox.signing.iterdir())
+    assert names == ["keystore.properties", "soulflix-release.jks"]
+    props = (sandbox.signing / "keystore.properties").read_text()
+    pw = props.splitlines()[0].split("=", 1)[1]
+    assert len(pw) == 24 and pw.isalnum()
+    assert pw not in r.stdout + r.stderr
+    assert "BACK IT UP" in r.stdout
+    assert stat.S_IMODE((sandbox.signing / "keystore.properties").stat().st_mode) == 0o600
+
+
+def test_keytool_failure_leaves_nothing_and_no_banner(sandbox):
+    r = sandbox.run(STUB_KEYTOOL_FAIL="1")
+    assert r.returncode != 0
+    assert "BACK IT UP" not in r.stdout
+    assert list(sandbox.signing.iterdir()) == []
+    assert sandbox.calls("flutter-calls") == ""
+
+
+def test_existing_key_is_never_regenerated(sandbox):
+    sandbox.add_key()
+    sandbox.run()
+    assert sandbox.calls("keytool-calls") == ""
+    assert (sandbox.signing / "soulflix-release.jks").read_text() == "key"

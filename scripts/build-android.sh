@@ -60,7 +60,7 @@ java_major() { # $1 = path to a java binary; prints the major version or nothing
   if [ "$1" = "1" ]; then echo "${2:-1}"; else echo "$1"; fi
 }
 
-# Sets JAVA_HOME to a JDK 17+ if one can be found. Returns 1 otherwise.
+# Sets JAVA_HOME to a JDK 17-21 if one can be found (newer ones can trip Gradle/Kotlin). Returns 1 otherwise.
 find_jdk() {
   local home major cand
   for cand in "${JAVA_HOME:-}" "$ANDROID_STUDIO_JBR" \
@@ -70,7 +70,7 @@ find_jdk() {
     home=$cand
     [ -n "$home" ] && [ -x "$home/bin/java" ] || continue
     major=$(java_major "$home/bin/java")
-    if [ -n "$major" ] && [ "$major" -ge 17 ] 2>/dev/null; then
+    if [ -n "$major" ] && [ "$major" -ge 17 ] && [ "$major" -le 21 ] 2>/dev/null; then
       export JAVA_HOME=$home
       export PATH="$JAVA_HOME/bin:$PATH"
       return 0
@@ -115,24 +115,41 @@ ensure_signing_key() {
   [ ! -e "$KEYPROPS" ] || die "$KEYPROPS exists without a key; move it aside first (I never overwrite signing files)."
   mkdir -p "$SIGN_DIR"
   chmod 700 "$SIGN_DIR"
+  # Make both files under temporary names, check keytool, then move them into place,
+  # so an error or Ctrl-C never leaves a key without its password.
+  local tmp_key="$SIGN_DIR/.soulflix-release.jks.tmp.$$"
+  local tmp_props="$SIGN_DIR/.keystore.properties.tmp.$$"
+  rm -f "$tmp_key" "$tmp_props"
+  trap 'rm -f "$tmp_key" "$tmp_props"' INT TERM
   local SOULFLIX_STORE_PW
-  SOULFLIX_STORE_PW=$(random_password)
+  SOULFLIX_STORE_PW=$(random_password) || { rm -f "$tmp_key" "$tmp_props"; die "could not generate a password"; }
   export SOULFLIX_STORE_PW
-  keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 \
+  if ! keytool -genkeypair -keystore "$tmp_key" -storetype PKCS12 \
     -alias soulflix -keyalg RSA -keysize 4096 -validity 10000 \
     -dname "CN=SOULFLIX, O=Hakeem Harris, L=Atlanta, ST=GA, C=US" \
-    -storepass:env SOULFLIX_STORE_PW -keypass:env SOULFLIX_STORE_PW >/dev/null
-  (
+    -storepass:env SOULFLIX_STORE_PW -keypass:env SOULFLIX_STORE_PW >/dev/null; then
+    unset SOULFLIX_STORE_PW
+    rm -f "$tmp_key" "$tmp_props"
+    die "keytool failed; no signing key was created."
+  fi
+  [ -s "$tmp_key" ] || { unset SOULFLIX_STORE_PW; rm -f "$tmp_key" "$tmp_props"; die "keytool produced no key file."; }
+  if ! (
     umask 077
     {
       echo "storePassword=$SOULFLIX_STORE_PW"
       echo "keyPassword=$SOULFLIX_STORE_PW"
       echo "keyAlias=soulflix"
       echo "storeType=PKCS12"
-    } > "$KEYPROPS"
-  )
+    } > "$tmp_props"
+  ); then
+    unset SOULFLIX_STORE_PW
+    rm -f "$tmp_key" "$tmp_props"
+    die "could not write keystore.properties; no signing key was created."
+  fi
   unset SOULFLIX_STORE_PW
-  chmod 600 "$KEYSTORE" "$KEYPROPS"
+  chmod 600 "$tmp_key" "$tmp_props"
+  mv "$tmp_props" "$KEYPROPS" && mv "$tmp_key" "$KEYSTORE" || { rm -f "$tmp_key" "$tmp_props"; die "could not move the new key into place."; }
+  trap - INT TERM
   cat <<WARN
 
 ################################################################
@@ -175,7 +192,7 @@ do_setup() {
   local sdkmanager
   sdkmanager=$(command -v sdkmanager || echo "$sdk/cmdline-tools/latest/bin/sdkmanager")
   say "Installing SDK packages into $sdk"
-  "$sdkmanager" --sdk_root="$sdk" "platform-tools" "$SDK_PLATFORM" "$SDK_BUILD_TOOLS"
+  "$sdkmanager" --sdk_root="$sdk" "platform-tools" "$SDK_PLATFORM" "$SDK_BUILD_TOOLS" "ndk;28.2.13676358" "cmake;3.22.1"
   say "flutter config --android-sdk $sdk"
   flutter config --android-sdk "$sdk"
   say "Accepting Android licenses (interactive: answer y to each)"
@@ -245,45 +262,67 @@ check_prereqs() {
 }
 
 do_build() {
+  # Run under `set -e` (see the bottom of the file): any failing step stops the build.
   check_prereqs
-  setup_python
+  if [ "${SOULFLIX_SKIP_PYTHON_SETUP:-}" != 1 ]; then setup_python; fi
+
+  # The server URL first: a build without the lock would ship unlocked.
+  local url update_url update_code
+  url=$(server_url) || die "branding/private.env does not set SOULFLIX_SERVER_URL; refusing to build an unlocked app."
+  [ -n "$url" ] || die "SOULFLIX_SERVER_URL in branding/private.env is empty; refusing to build an unlocked app."
+  update_url=${SOULFLIX_UPDATE_URL:-$DEFAULT_UPDATE_URL}
+  update_code=${SOULFLIX_UPDATE_CODE:-}
 
   say "release_check"
   python3 scripts/release_check.py || die "release_check failed: fix the placeholders above before building."
 
   say "apply_branding"
-  python3 scripts/apply_branding.py
+  python3 scripts/apply_branding.py || die "apply_branding failed."
 
   ensure_signing_key
   # The keystore goes into the (gitignored) build/ tree where upstream's gradle expects it.
-  cp "$KEYSTORE" build/android/app/release.keystore
-  cp "$KEYPROPS" build/android/keystore.properties
+  cp "$KEYSTORE" build/android/app/release.keystore || die "could not copy the keystore into build/."
+  cp "$KEYPROPS" build/android/keystore.properties || die "could not copy keystore.properties into build/."
   chmod 600 build/android/app/release.keystore build/android/keystore.properties
 
-  local url update_url update_code
-  url=$(server_url)
-  update_url=${SOULFLIX_UPDATE_URL:-$DEFAULT_UPDATE_URL}
-  update_code=${SOULFLIX_UPDATE_CODE:-}
+  # Remove anything left by an earlier build so a failure can never publish stale output.
+  rm -f dist/soulflix.apk dist/version.json
+  rm -rf build/build/app/outputs/flutter-apk
+  mkdir -p build-logs
+  local stamp=build-logs/.android-build-start
+  : > "$stamp"
 
   say "flutter build apk --release --flavor $FLAVOR (SOULFLIX_SERVER_URL=<hidden>)"
   (cd build && flutter build apk --release --flavor mobile \
     --dart-define=SOULFLIX_SERVER_URL="$url" \
     --dart-define=DISTRIBUTION_CHANNEL=apk \
     --dart-define=SOULFLIX_UPDATE_URL="$update_url" \
-    --dart-define=SOULFLIX_UPDATE_CODE="$update_code")
+    --dart-define=SOULFLIX_UPDATE_CODE="$update_code") || die "flutter build failed; see the log above."
 
   local built=build/build/app/outputs/flutter-apk/app-mobile-release.apk
   [ -f "$built" ] || built=$(find build/build/app/outputs -name '*mobile*release*.apk' 2>/dev/null | head -n 1)
   [ -n "$built" ] && [ -f "$built" ] || die "the APK was not produced; see the log above."
+  [ ! "$stamp" -nt "$built" ] || die "the APK is older than this build ($built); refusing to use it."
   mkdir -p dist
-  cp "$built" dist/soulflix.apk
-  python3 scripts/write_version_json.py build/pubspec.yaml dist/version.json
+  cp "$built" dist/soulflix.apk || die "could not copy the APK to dist/."
+  python3 scripts/write_version_json.py build/pubspec.yaml dist/version.json || die "could not write dist/version.json."
+  check_version_sync
 
   verify_apk
   report
   if [ "$PUBLISH" = 1 ]; then
     publish_release
   fi
+}
+
+# release/version.json (scanned by release_check) must match what was built.
+check_version_sync() {
+  python3 - <<'PY' || die "release/version.json does not match build/pubspec.yaml; update it (docs/build-android.md), then build again."
+import json, sys
+a = json.load(open("dist/version.json"))
+b = json.load(open("release/version.json"))
+sys.exit(0 if (a["version"], a["build"]) == (b["version"], b["build"]) else 1)
+PY
 }
 
 verify_apk() {
@@ -314,13 +353,20 @@ report() {
 
 publish_release() {
   command -v gh >/dev/null 2>&1 || die "gh not found (brew install gh, then gh auth login)"
-  local tag="v$VERSION"
-  if gh release view "$tag" --repo "$GITHUB_REPO" >/dev/null 2>&1; then
+  local tag="v$VERSION" out head
+  head=$(git rev-parse HEAD)
+  [ -z "$(git status --porcelain --untracked-files=no)" ] || die "uncommitted changes; commit them before publishing."
+  [ -n "$(git branch -r --contains "$head" 2>/dev/null)" ] || die "commit ${head:0:9} is not pushed; push it first so the tag matches the built source."
+  if out=$(gh release view "$tag" --repo "$GITHUB_REPO" 2>&1); then
     die "release $tag already exists on $GITHUB_REPO. Bump the version first (docs/build-android.md)."
   fi
+  case "$out" in
+    *"not found"*|*"Not Found"*) ;;
+    *) die "could not check for an existing $tag release (is gh signed in?): $out" ;;
+  esac
   say "publishing $tag to $GITHUB_REPO"
   gh release create "$tag" dist/soulflix.apk dist/version.json \
-    --repo "$GITHUB_REPO" \
+    --repo "$GITHUB_REPO" --target "$head" \
     --title "SOULFLIX $VERSION" \
     --notes "SOULFLIX $VERSION for Fire TV, Google TV and Android. SHA-256 of the signing certificate: ${SHA256:-unknown}"
 }
@@ -335,8 +381,9 @@ LOG="build-logs/android-$(date '+%Y%m%d-%H%M%S').log"
 SDK=""
 SHA256=""
 VERSION=""
+# The subshell re-enables -e: a plain `set +e` here would leak into do_build.
 set +e
-do_build 2>&1 | tee "$LOG"
+( set -e; do_build ) 2>&1 | tee "$LOG"
 status=${PIPESTATUS[0]}
 set -e
 if [ "$status" -eq 0 ]; then
