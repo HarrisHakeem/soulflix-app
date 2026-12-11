@@ -32,8 +32,11 @@ import 'package:server_core/server_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _lockedUrl = 'https://watch.soulflix.invalid';
-const _maxSessionsText = 'Too many devices signed in — ask Soul';
-// Jellyfin's SessionManager: throw new SecurityException(...) -> HTTP 403.
+const _maxSessionsText =
+    "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul.";
+// Jellyfin's SessionManager: throw new SecurityException(...) -> HTTP 403,
+// whose body outside development is only _jellyfinGeneric403.
+const _jellyfinGeneric403 = 'Error processing request.';
 const _jellyfinMaxSessions = 'User is at their maximum number of sessions.';
 
 class _MockServerRepository extends Mock implements ServerRepository {}
@@ -351,9 +354,12 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('max_sessions_error_shows_plain_message', (tester) async {
+  Future<void> signInFailingWith(
+    WidgetTester tester,
+    DioException failure,
+  ) async {
     saved = [_soulflixServer];
-    authApi.signInFailure = _refusal(403, _jellyfinMaxSessions);
+    authApi.signInFailure = failure;
 
     await pumpApp(
       tester,
@@ -370,6 +376,12 @@ void main() {
     await tester.ensureVisible(signIn);
     await tester.tap(signIn);
     await settle(tester);
+  }
+
+  testWidgets('max_sessions_error_shows_plain_message', (tester) async {
+    // What a production Jellyfin sends for the session limit: a 403 that
+    // doesn't say why.
+    await signInFailingWith(tester, _refusal(403, _jellyfinGeneric403));
 
     expect(find.text(_maxSessionsText), findsOneWidget);
     expect(find.text(l10n.loginForbidden), findsNothing);
@@ -377,9 +389,20 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('max_sessions_server_text_shows_plain_message', (tester) async {
+    // A server (or proxy) that passes Jellyfin's own text through.
+    await signInFailingWith(tester, _refusal(500, _jellyfinMaxSessions));
+
+    expect(find.text(_maxSessionsText), findsOneWidget);
+
+    await unmount(tester);
+  });
+
   group('session limit refusal', () {
     test('is recognised whatever the status or body shape', () async {
       for (final failure in [
+        _refusal(403, _jellyfinGeneric403),
+        _refusal(403, null),
         _refusal(403, _jellyfinMaxSessions),
         _refusal(401, _jellyfinMaxSessions),
         _refusal(500, _jellyfinMaxSessions),
@@ -392,11 +415,11 @@ void main() {
 
     test('other refusals keep upstream handling', () async {
       expect(
-        await _signInFailingWith(_refusal(403, 'Error processing request.')),
-        isA<SignInForbidden>(),
+        await _signInFailingWith(_refusal(401, _jellyfinGeneric403)),
+        isA<ApiClientError>(),
       );
       expect(
-        await _signInFailingWith(_refusal(401, 'Error processing request.')),
+        await _signInFailingWith(_refusal(500, 'Error')),
         isA<ApiClientError>(),
       );
     });
@@ -404,10 +427,12 @@ void main() {
     test('without the lock it is reported as upstream does', () async {
       SoulflixLock.debugServerUrl = '';
       expect(SoulflixLock.isLocked, isFalse);
-      expect(
-        await _signInFailingWith(_refusal(403, _jellyfinMaxSessions)),
-        isA<SignInForbidden>(),
-      );
+      for (final body in [_jellyfinMaxSessions, _jellyfinGeneric403]) {
+        expect(
+          await _signInFailingWith(_refusal(403, body)),
+          isA<SignInForbidden>(),
+        );
+      }
     });
 
     test('reads the same in English, en_GB and other languages', () {

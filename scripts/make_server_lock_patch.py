@@ -18,9 +18,12 @@ upstream's own tests keep their meaning. When it is set:
     router sends any other server's user list / sign in, Emby Connect and
     Plex sign in back to the picker (that is, to the locked server);
   - only a Jellyfin server is accepted at the URL;
-  - Jellyfin's session-limit refusal ("User is at their maximum number of
-    sessions.") reads "Too many devices signed in — ask Soul" (l10n key
-    signInTooManySessions, English in every locale).
+  - any 403 on sign in, and Jellyfin's session-limit text ("User is at their
+    maximum number of sessions.") with any status, reads "Can't sign in —
+    too many devices are signed in, or your account is paused. Ask Soul."
+    (l10n key signInTooManySessions, English in every locale). Jellyfin
+    sends the session limit as a 403 whose body outside development is only
+    "Error processing request.", so the 403 itself is the signal.
 """
 from __future__ import annotations
 
@@ -37,9 +40,10 @@ EARLIER_PATCHES = (REPO / "branding/patches/01-identity.patch",
 LOCK_DART = "lib/soulflix/soulflix_lock.dart"
 
 L10N_KEY = "signInTooManySessions"
-L10N_TEXT = "Too many devices signed in — ask Soul"
-L10N_DESCRIPTION = ("SOULFLIX sign in error when Jellyfin refuses the account because it is "
-                    "already signed in on as many devices as its session limit allows")
+L10N_TEXT = "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul."
+L10N_DESCRIPTION = ("SOULFLIX sign in error when the locked server refuses the account with a 403: "
+                    "the session limit (too many devices), or an access schedule or disabled "
+                    "account, which Jellyfin doesn't tell apart outside development")
 
 SERVER_SELECT = "lib/ui/screens/auth/server_select_screen.dart"
 LOGIN = "lib/ui/screens/auth/login_screen.dart"
@@ -156,12 +160,16 @@ class SoulflixLock {
   /// of sessions." (a SecurityException, which Jellyfin answers with a 403).
   static const maxSessionsServerText = 'maximum number of sessions';
 
-  /// Whether a failed sign in's response [body] is that refusal. Only on the
-  /// locked server; a plain build reports it as upstream does.
-  static bool isMaxSessionsRefusal(Object? body) =>
+  /// Whether a failed sign in (HTTP [status], response [body]) gets the
+  /// "too many devices, or account paused" message: any 403, since outside
+  /// development Jellyfin's 403 body is only "Error processing request.",
+  /// or the session-limit text with any status. Only on the locked server;
+  /// a plain build reports it as upstream does.
+  static bool isMaxSessionsRefusal(int? status, Object? body) =>
       isLocked &&
-      body != null &&
-      body.toString().toLowerCase().contains(maxSessionsServerText);
+      (status == 403 ||
+          (body != null &&
+              body.toString().toLowerCase().contains(maxSessionsServerText)));
 }
 """
 
@@ -445,9 +453,13 @@ def auth_edits(root: Path) -> None:
                  "import '../../soulflix/soulflix_lock.dart';\n")
     edit(root, AUTH_REPO,
          "    if (isSignInForbidden(e)) {\n      const state = SignInForbidden();\n",
-         "    // SOULFLIX: Jellyfin's session limit (a 403 like the rest, but with its\n"
-         "    // own text) gets a message of its own on the locked server.\n"
-         "    if (SoulflixLock.isMaxSessionsRefusal(e.response?.data)) {\n"
+         "    // SOULFLIX: on the locked server a 403 (Jellyfin's session limit, or an\n"
+         "    // access schedule or disabled account, which it doesn't tell apart)\n"
+         "    // gets a message that says to ask Soul.\n"
+         "    if (SoulflixLock.isMaxSessionsRefusal(\n"
+         "      e.response?.statusCode,\n"
+         "      e.response?.data,\n"
+         "    )) {\n"
          "      return _emit(const TooManySessions());\n"
          "    }\n"
          "    if (isSignInForbidden(e)) {\n      const state = SignInForbidden();\n")
@@ -487,7 +499,8 @@ def l10n_edits(root: Path) -> None:
                  f"  /// **{_dart_str(L10N_TEXT)}**\n"
                  f"  String get {L10N_KEY};\n")
 
-    getter = f"  @override\n  String get {L10N_KEY} => {_dart_str(L10N_TEXT)};\n"
+    # Wrapped as gen-l10n (dart format) writes a getter longer than a line.
+    getter = f"  @override\n  String get {L10N_KEY} =>\n      {_dart_str(L10N_TEXT)};\n"
     for rel in l10n_locale_files():
         p = root / rel
         text = p.read_text(encoding="utf-8")

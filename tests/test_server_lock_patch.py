@@ -16,7 +16,9 @@ from make_server_lock_patch import (  # noqa: E402
 
 PATCH = REPO / "branding" / "patches" / "03-locked-server.patch"
 PATCH_TEXT = PATCH.read_text(encoding="utf-8") if PATCH.exists() else ""
-MESSAGE = "Too many devices signed in — ask Soul"
+MESSAGE = "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul."
+# The same, as a Dart single-quoted literal (what gen-l10n writes).
+DART_MESSAGE = "'" + MESSAGE.replace("'", "\\'") + "'"
 
 
 def _block(path: str) -> str:
@@ -32,6 +34,7 @@ def _added(block: str) -> list[str]:
 def test_message_is_verbatim():
     assert L10N_TEXT == MESSAGE
     assert "—" in L10N_TEXT  # an em dash, not a hyphen
+    assert "Can't" in L10N_TEXT  # a straight apostrophe
 
 
 def test_generator_is_deterministic_and_matches_the_committed_patch():
@@ -60,13 +63,15 @@ def test_generator_is_deterministic_and_matches_the_committed_patch():
     "+  if (path == Destinations.embyConnect || path == Destinations.plexSignIn) {",
     # Session limit.
     "+class TooManySessions extends LoginState {",
-    "+    if (SoulflixLock.isMaxSessionsRefusal(e.response?.data)) {",
+    "+    if (SoulflixLock.isMaxSessionsRefusal(",
+    "+      e.response?.statusCode,",
+    "+      (status == 403 ||",
     "+          TooManySessions() => l10n.signInTooManySessions,",
     "+          _finishLoginWithError(l10n.signInTooManySessions);",
     f'+  "{L10N_KEY}": "{MESSAGE}",',
     f'+    "{L10N_KEY}": "{MESSAGE}"',
     f"+  String get {L10N_KEY};",
-    f"+  String get {L10N_KEY} => '{MESSAGE}';",
+    f"+  String get {L10N_KEY} =>\n+      {DART_MESSAGE};",
 ])
 def test_patch_contains(line):
     assert line in PATCH_TEXT
@@ -82,7 +87,8 @@ def test_every_language_gets_the_english_text():
     for rel in l10n_locale_files():
         added = _added(_block(rel))
         want = 2 if rel.endswith("_en.dart") else 1  # en and its en_GB subclass
-        assert added.count(f"  String get {L10N_KEY} => '{MESSAGE}';") == want, rel
+        assert added.count(f"  String get {L10N_KEY} =>") == want, rel
+        assert added.count(f"      {DART_MESSAGE};") == want, rel
 
 
 def test_no_moonfin_in_added_text():
@@ -125,7 +131,7 @@ def test_applies_after_identity_and_defaults_against_real_upstream(tmp_path):
     en = (out / "lib/l10n/app_localizations_en.dart").read_text(encoding="utf-8")
     assert "String get appTitle => 'SOULFLIX';" in en
     assert "return 'Because you watched $title';" in en
-    assert f"String get {L10N_KEY} => '{MESSAGE}';" in en
+    assert f"String get {L10N_KEY} =>\n      {DART_MESSAGE};" in en
     assert (out / "test/soulflix_login_test.dart").is_file()
     # The arb files stay valid JSON with the new key (en + en_GB).
     en_arb = json.loads((out / "lib/l10n/app_en.arb").read_text(encoding="utf-8"))
