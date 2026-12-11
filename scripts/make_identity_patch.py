@@ -42,6 +42,18 @@ def edit(root: Path, rel: str, old: str, new: str, count: int | None = 1) -> Non
     p.write_text(text.replace(old, new))
 
 
+def edit_re(root: Path, rel: str, pattern: str, repl: str) -> None:
+    """Regex edit (MULTILINE) that must hit exactly once; `repl` is literal text."""
+    p = root / rel
+    text, n = re.subn(pattern, lambda m: repl, p.read_text(), flags=re.M)
+    if n != 1:
+        raise PatchError(f"{rel}: expected 1 match of {pattern!r}, found {n}")
+    p.write_text(text)
+
+
+VERSION_LINE = r"^version: \d+\.\d+\.\d+\+\d+$"
+
+
 def sub(root: Path, rel: str, pattern: str, repl, min_count: int = 1) -> None:
     p = root / rel
     text, n = re.subn(pattern, repl, p.read_text())
@@ -235,7 +247,8 @@ def identity_edits(root: Path, app_name: str, bundle_id: str) -> None:
          '<color name="ic_launcher_background">#0A0A0C</color>')
 
     # --- Flutter -------------------------------------------------------------
-    edit(root, "pubspec.yaml", "version: 3.1.1+30000165\n", f"version: {VERSION}\n")
+    # Upstream's version line changes every release, so match its shape, not its value.
+    edit_re(root, "pubspec.yaml", VERSION_LINE, f"version: {VERSION}")
     l10n = root / "lib/l10n"
     arbs = sorted(l10n.glob("app_*.arb"))
     darts = sorted(l10n.glob("app_localizations_*.dart"))

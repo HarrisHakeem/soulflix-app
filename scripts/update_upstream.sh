@@ -77,6 +77,8 @@ rollback_help() {
 To roll back:
   git -C upstream checkout ${OLD_TAG:-<old tag>}
   git checkout -- branding/
+Not run for you: git clean -fd branding/ (only needed if untracked files appeared there).
+build/ is generated and can be deleted safely.
 ROLL
 }
 
@@ -123,7 +125,7 @@ if [ "$DRY" -eq 1 ]; then
   CHECK_OUT=$TMP/check
 else
   WORK=$REPO
-  CHECK_OUT=/tmp/soulflix-update-check
+  CHECK_OUT=$TMP/check   # removed on exit (the brief names /tmp/soulflix-update-check; same command, cleaned up)
 fi
 cd "$WORK" || exit 1
 

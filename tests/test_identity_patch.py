@@ -91,3 +91,19 @@ def test_silo_refusal_source_text_matches_the_en_string():
     new = "This Silo server needs a newer version of SOULFLIX to play."
     assert f"+    '{new}';" in patch
     assert f'+  "siloPlaybackUpdateRequired": "{new}",' in patch
+
+
+@pytest.mark.parametrize("old", ["3.1.1+30000165", "3.1.0+30000163"])
+def test_version_edit_matches_any_upstream_version(tmp_path, old):
+    import make_identity_patch as m
+    (tmp_path / "pubspec.yaml").write_text(f"name: x\nversion: {old}\ndependencies:\n")
+    m.edit_re(tmp_path, "pubspec.yaml", m.VERSION_LINE, f"version: {m.VERSION}")
+    assert (tmp_path / "pubspec.yaml").read_text() == f"name: x\nversion: {m.VERSION}\ndependencies:\n"
+
+
+@pytest.mark.parametrize("text", ["name: x\n", "version: 1.0.0+1\nversion: 2.0.0+2\n"])
+def test_version_edit_still_fails_loudly(tmp_path, text):
+    import make_identity_patch as m
+    (tmp_path / "pubspec.yaml").write_text(text)
+    with pytest.raises(m.PatchError):
+        m.edit_re(tmp_path, "pubspec.yaml", m.VERSION_LINE, "version: 9.9.9+9")
