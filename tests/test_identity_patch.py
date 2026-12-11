@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "scripts"))
+
+from make_identity_patch import (  # noqa: E402
+    EN_EXCLUDED_KEYS, EN_FIXED_VALUES, EN_L10N, rebrand_arb, rebrand_l10n_dart,
+)
+
+L10N = REPO / "upstream" / "lib" / "l10n"
+APP = "SOULFLIX"
+
+
+@pytest.mark.parametrize("arb_name", [a for a, _ in EN_L10N])
+def test_en_arb_values_have_no_moonfin_except_documented(arb_name):
+    original = (L10N / arb_name).read_text()
+    new_text, changed = rebrand_arb(original, APP)
+    before, after = json.loads(original), json.loads(new_text)
+    assert list(after) == list(before)  # keys and their order untouched
+    leftovers = {k: v for k, v in after.items()
+                 if not k.startswith("@") and isinstance(v, str) and "Moonfin" in v
+                 and k not in EN_EXCLUDED_KEYS}
+    assert leftovers == {}
+    for k in EN_EXCLUDED_KEYS:
+        assert after.get(k) == before.get(k)
+    for k, v in EN_FIXED_VALUES.items():
+        if k in before:
+            assert after[k] == v
+    # Only values change: every changed line still starts with its own key.
+    assert len(changed) > 30
+
+
+def test_en_dart_getters_follow_the_arb():
+    dart = (L10N / "app_localizations_en.dart").read_text()
+    all_changed = {}
+    for arb_name, header in EN_L10N:
+        _, changed = rebrand_arb((L10N / arb_name).read_text(), APP)
+        dart = rebrand_l10n_dart(dart, header, changed, APP)
+        all_changed.update(changed)
+    # Every remaining 'Moonfin' inside a string literal belongs to an excluded key
+    # (or is the untouched appTitle of another class, which there is none of here).
+    members = re.split(r"\n  @override\n", dart)
+    for m in members:
+        name = re.match(r"\s*String (?:get )?(\w+)", m)
+        if not name:
+            continue
+        text = m.replace(name.group(1), "")
+        if "Moonfin" in text:
+            assert name.group(1) in EN_EXCLUDED_KEYS, m[:200]
+    assert "String get themeMoonfin => 'Classic';" in dart
+
+
+def test_committed_patch_has_the_en_pass():
+    patch = (REPO / "branding" / "patches" / "01-identity.patch").read_text()
+    assert '+  "themeMoonfin": "Classic",' in patch
+    assert '+  "loadingAnimationImageMoonfinLogo": "SOULFLIX Logo",' in patch
+    assert '+  "loadingAnimationImageMoonfinPhases": "SOULFLIX Phases",' in patch
+    assert "+  if (PlatformDetection.isIOS) return 'SOULFLIX for iOS';" in patch
+    assert "'SOULFLIX User'" in patch
+    # Exclusions are really kept.
+    assert '"settingsSupportMoonfin": "Support SOULFLIX"' not in patch
+    assert "Moonbase" not in "".join(l for l in patch.splitlines() if l.startswith("+") and "SOULFLIX" in l)

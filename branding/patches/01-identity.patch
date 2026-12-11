@@ -148,6 +148,42 @@ index 16939f14af71edaf5bf2086d57ffbb0403543c1d..41360b232afd8cb51d37242db12aee0e
  	<key>NSBonjourServices</key>
  	<array>
  		<string>_jellyfin._tcp</string>
+diff --git a/lib/di/injection.dart b/lib/di/injection.dart
+index 8188d0cf8654cee29bcefe96f81407e1060e056a..195a03c275d7ba1fc277a5a345082bda88d77ce9 100644
+--- a/lib/di/injection.dart
++++ b/lib/di/injection.dart
+@@ -47,21 +47,21 @@ bool _legacyStereoAacFallbackDefaultForPlatform() {
+ }
+ 
+ String _clientName() {
+-  if (PlatformDetection.isAppleTV) return 'Moonfin for tvOS';
++  if (PlatformDetection.isAppleTV) return 'SOULFLIX for tvOS';
+   if (PlatformDetection.isAndroid && PlatformDetection.isTV) {
+-    return 'Moonfin for Android TV';
++    return 'SOULFLIX for Android TV';
+   }
+   if (PlatformDetection.isWeb) {
+     return webRuntimeConfig.pluginMode
+-        ? 'Moonfin for Web'
+-        : 'Moonfin on Github';
++        ? 'SOULFLIX for Web'
++        : 'SOULFLIX on Github';
+   }
+-  if (PlatformDetection.isAndroid) return 'Moonfin for Android';
+-  if (PlatformDetection.isIOS) return 'Moonfin for iOS';
+-  if (PlatformDetection.isMacOS) return 'Moonfin for macOS';
+-  if (PlatformDetection.isWindows) return 'Moonfin for Windows';
+-  if (PlatformDetection.isLinux) return 'Moonfin for Linux';
+-  return 'Moonfin';
++  if (PlatformDetection.isAndroid) return 'SOULFLIX for Android';
++  if (PlatformDetection.isIOS) return 'SOULFLIX for iOS';
++  if (PlatformDetection.isMacOS) return 'SOULFLIX for macOS';
++  if (PlatformDetection.isWindows) return 'SOULFLIX for Windows';
++  if (PlatformDetection.isLinux) return 'SOULFLIX for Linux';
++  return 'SOULFLIX';
+ }
+ 
+ String _joinNonEmpty(List<String?> parts, String separator) {
 diff --git a/lib/l10n/app_af.arb b/lib/l10n/app_af.arb
 index f1194eb7a1e3a49a36d3abdae1cffe242498551c..fdc43a6403534775dee4dc17d4a05cddb430bc1a 100644
 --- a/lib/l10n/app_af.arb
@@ -281,7 +317,7 @@ index 05abf40925a6207291420ec66109912db72ff659..06684a9ff6e8c2edb973a862f0f98b9b
          "description": "The application title"
      },
 diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
-index ac25f6f1a39e43804bcd8036f646ff88413e1128..51ea52059fe56c4fd9422f26835aaf104e6cd342 100644
+index ac25f6f1a39e43804bcd8036f646ff88413e1128..9a0a60570b94ebb535fab5ab404d664a596a142c 100644
 --- a/lib/l10n/app_en.arb
 +++ b/lib/l10n/app_en.arb
 @@ -1,6 +1,6 @@
@@ -292,6 +328,88 @@ index ac25f6f1a39e43804bcd8036f646ff88413e1128..51ea52059fe56c4fd9422f26835aaf10
    "@appTitle": {
      "description": "The application title"
    },
+@@ -246,7 +246,7 @@
+   "@selectServer": {
+     "description": "Button to navigate back to server selection"
+   },
+-  "appVersionFooter": "Moonfin version {version}",
++  "appVersionFooter": "SOULFLIX version {version}",
+   "@appVersionFooter": {
+     "description": "App version shown in footer",
+     "placeholders": {
+@@ -320,7 +320,7 @@
+   "@secureStorageUnavailable": {
+     "description": "Dialog title when system keyring is inaccessible"
+   },
+-  "secureStorageUnavailableMessage": "Moonfin could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
++  "secureStorageUnavailableMessage": "SOULFLIX could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
+   "@secureStorageUnavailableMessage": {
+     "description": "Explanation when secure storage is not available"
+   },
+@@ -603,11 +603,11 @@
+   "@recommendationSystem": {
+     "description": "Label for the Recommendation System setting"
+   },
+-  "recommendationSystemSubtitle": "Use the Moonfin Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb's Similarity Metrics. Note: Online recommendations require Seerr integration.",
++  "recommendationSystemSubtitle": "Use the SOULFLIX Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb's Similarity Metrics. Note: Online recommendations require Seerr integration.",
+   "@recommendationSystemSubtitle": {
+     "description": "Explanation under the recommendation system setting"
+   },
+-  "recommendationSystemMoonfin": "Moonfin Recommends",
++  "recommendationSystemMoonfin": "SOULFLIX Recommends",
+   "@recommendationSystemMoonfin": {
+     "description": "Recommendation system option: Moonfin Recommends"
+   },
+@@ -623,7 +623,7 @@
+   "@recommendationsApplyParentalRatingCap": {
+     "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
+   },
+-  "recommendationsApplyParentalRatingCapSubtitle": "Limit Moonfin Recommends suggestions by parental rating of target media",
++  "recommendationsApplyParentalRatingCapSubtitle": "Limit SOULFLIX Recommends suggestions by parental rating of target media",
+   "@recommendationsApplyParentalRatingCapSubtitle": {
+     "description": "Explanation under the parental rating cap setting toggle"
+   },
+@@ -651,7 +651,7 @@
+   "@interfaceLayout": {
+     "description": "Setting to override which UI layout the app uses"
+   },
+-  "interfaceLayoutSubtitle": "Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.",
++  "interfaceLayoutSubtitle": "Override the detected layout when this device is read wrong. Restart SOULFLIX for changes to take effect.",
+   "@interfaceLayoutSubtitle": {
+     "description": "Subtitle for the interface layout setting"
+   },
+@@ -755,7 +755,7 @@
+   "@customThemeTitle": {
+     "description": "Title for the custom theme settings section"
+   },
+-  "customThemeSubtitle": "Custom themes alter visual elements across Moonfin. Choose one of these options to suit your style.",
++  "customThemeSubtitle": "Custom themes alter visual elements across SOULFLIX. Choose one of these options to suit your style.",
+   "@customThemeSubtitle": {
+     "description": "Description under custom themes section"
+   },
+@@ -763,7 +763,7 @@
+   "@keyboardStyle": {
+     "description": "Label for the setting that picks how the on-screen keyboard looks, or whether the TV's own keyboard is used"
+   },
+-  "keyboardStyleDescription": "Native uses your TV's own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.",
++  "keyboardStyleDescription": "Native uses your TV's own keyboard. Classic is the original SOULFLIX keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.",
+   "@keyboardStyleDescription": {
+     "description": "Explanation under the keyboard style setting"
+   },
+@@ -807,11 +807,11 @@
+   "@gamepadNavigationDescription": {
+     "description": "Settings subtitle for the gamepad navigation switch"
+   },
+-  "themeMoonfin": "Moonfin",
++  "themeMoonfin": "Classic",
+   "@themeMoonfin": {
+     "description": "Display name for the Moonfin theme"
+   },
+-  "themeMoonfinSubtitle": "The original clean Moonfin default.",
++  "themeMoonfinSubtitle": "The original clean default theme.",
+   "@themeMoonfinSubtitle": {
+     "description": "Preview description for the Moonfin theme"
+   },
 @@ -928,7 +928,7 @@
        }
      }
@@ -301,8 +419,393 @@ index ac25f6f1a39e43804bcd8036f646ff88413e1128..51ea52059fe56c4fd9422f26835aaf10
    "@exitApp": {
      "description": "Title of exit confirmation dialog"
    },
+@@ -2579,7 +2579,7 @@
+   "@shuffleAllMusic": {
+     "description": "Car browse action that shuffles the whole music library"
+   },
+-  "carSignInPrompt": "Sign in to Moonfin on your phone",
++  "carSignInPrompt": "Sign in to SOULFLIX on your phone",
+   "@carSignInPrompt": {
+     "description": "Shown in the car when no account is signed in"
+   },
+@@ -3005,7 +3005,7 @@
+   "@shortcutToggleFullscreen": {
+     "description": "F11 and Alt+Enter anywhere, F in the player"
+   },
+-  "shortcutQuit": "Quit Moonfin",
++  "shortcutQuit": "Quit SOULFLIX",
+   "@shortcutQuit": {
+     "description": "What Ctrl+Q does on desktop"
+   },
+@@ -3231,7 +3231,7 @@
+   "@bookReadingUnavailableTitle": {
+     "description": "Title of the dialog shown on Apple TV when the user tries to open a book or comic, which tvOS has no reader for"
+   },
+-  "bookReadingUnavailableMessage": "Open it in Moonfin on a phone, tablet or computer to read it. Audiobooks still play here.",
++  "bookReadingUnavailableMessage": "Open it in SOULFLIX on a phone, tablet or computer to read it. Audiobooks still play here.",
+   "@bookReadingUnavailableMessage": {
+     "description": "Body of the dialog shown on Apple TV when the user tries to open a book or comic"
+   },
+@@ -4406,7 +4406,7 @@
+   "@loadingAnimation": {
+     "description": "Setting title for custom loading animation"
+   },
+-  "loadingAnimationDescription": "Customize the loading animations used throughout Moonfin",
++  "loadingAnimationDescription": "Customize the loading animations used throughout SOULFLIX",
+   "@loadingAnimationDescription": {
+     "description": "Description for loading animation customization settings"
+   },
+@@ -4418,7 +4418,7 @@
+   "@loadingAnimationImage": {
+     "description": "Title for loading animation image selection"
+   },
+-  "loadingAnimationImageMoonfinLogo": "Moonfin Logo",
++  "loadingAnimationImageMoonfinLogo": "SOULFLIX Logo",
+   "@loadingAnimationImageMoonfinLogo": {
+     "description": "Loading animation image option: Moonfin Logo"
+   },
+@@ -4434,7 +4434,7 @@
+   "@loadingAnimationImageMoonPhases": {
+     "description": "Loading animation image option: Moon Phases"
+   },
+-  "loadingAnimationImageMoonfinPhases": "Moonfin Phases",
++  "loadingAnimationImageMoonfinPhases": "SOULFLIX Phases",
+   "@loadingAnimationImageMoonfinPhases": {
+     "description": "Loading animation image option: Moonfin Phases in brand gradient"
+   },
+@@ -5799,7 +5799,7 @@
+   "@customMpvConfPath": {
+     "description": "Setting for custom mpv.conf path"
+   },
+-  "notSetMpvConf": "Not set. Moonfin will try a default mpv.conf in app/data folders.",
++  "notSetMpvConf": "Not set. SOULFLIX will try a default mpv.conf in app/data folders.",
+   "@notSetMpvConf": {
+     "description": "Description when no custom mpv.conf is set"
+   },
+@@ -6190,7 +6190,7 @@
+   "@sdCard": {
+     "description": "Download location option for a removable storage volume"
+   },
+-  "downloadLocationLimitedByAndroid": "Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.",
++  "downloadLocationLimitedByAndroid": "Android only lets SOULFLIX write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.",
+   "@downloadLocationLimitedByAndroid": {
+     "description": "Note shown when the only download location Android allows is the default one"
+   },
+@@ -6198,7 +6198,7 @@
+   "@saveToDownloadsFolder": {
+     "description": "Setting for saving to downloads folder"
+   },
+-  "downloadsVisibleToOtherApps": "Downloads/Moonfin — visible to other apps",
++  "downloadsVisibleToOtherApps": "Downloads/SOULFLIX — visible to other apps",
+   "@downloadsVisibleToOtherApps": {
+     "description": "Description for downloads folder visibility"
+   },
+@@ -6234,7 +6234,7 @@
+   "@saveToDownloadsFolderQuestion": {
+     "description": "Dialog title for saving to downloads folder"
+   },
+-  "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/Moonfin on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
++  "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/SOULFLIX on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
+   "@saveToDownloadsFolderDescription": {
+     "description": "Description for saving to downloads folder"
+   },
+@@ -6577,7 +6577,7 @@
+   "@libraryVisibility": {
+     "description": "Section title for library visibility"
+   },
+-  "libraryVisibilityDescription": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
++  "libraryVisibilityDescription": "Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.",
+   "@libraryVisibilityDescription": {
+     "description": "Explanation shown on the library visibility settings screen"
+   },
+@@ -6666,7 +6666,7 @@
+   "@peekHomeRowsDescription": {
+     "description": "Description of the Peek Home Rows media bar setting"
+   },
+-  "mediaBarModeMoonfin": "Moonfin",
++  "mediaBarModeMoonfin": "SOULFLIX",
+   "@mediaBarModeMoonfin": {
+     "description": "Media bar style option: Moonfin"
+   },
+@@ -7139,11 +7139,11 @@
+   "@sleepAfterIdle": {
+     "description": "TV setting for how long without a button press before the TV's own screensaver and sleep timer take over"
+   },
+-  "sleepAfterIdleDescriptionAndroid": "Close Moonfin after this long without a button press so your TV's own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.",
++  "sleepAfterIdleDescriptionAndroid": "Close SOULFLIX after this long without a button press so your TV's own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.",
+   "@sleepAfterIdleDescriptionAndroid": {
+     "description": "Description under the Let TV Sleep After setting on Android TV, where the app closes"
+   },
+-  "sleepAfterIdleDescriptionAppleTv": "After this long without a button press, hand the screen back to your Apple TV's own screensaver and sleep setting. Moonfin stays open, so you pick up right where you left off.",
++  "sleepAfterIdleDescriptionAppleTv": "After this long without a button press, hand the screen back to your Apple TV's own screensaver and sleep setting. SOULFLIX stays open, so you pick up right where you left off.",
+   "@sleepAfterIdleDescriptionAppleTv": {
+     "description": "Description under the Let TV Sleep After setting on Apple TV, where the app stays open"
+   },
+@@ -7204,7 +7204,7 @@
+   "@screensaverBackdropBlack": {
+     "description": "Screensaver backdrop: Black"
+   },
+-  "screensaverBackdropMoonfin": "Moonfin",
++  "screensaverBackdropMoonfin": "SOULFLIX",
+   "@screensaverBackdropMoonfin": {
+     "description": "Screensaver backdrop: Moonfin"
+   },
+@@ -7224,7 +7224,7 @@
+   "@screensaverAdditionalComponent": {
+     "description": "Setting for screensaver additional component"
+   },
+-  "screensaverComponentMoonfinLogo": "Moonfin Logo",
++  "screensaverComponentMoonfinLogo": "SOULFLIX Logo",
+   "@screensaverComponentMoonfinLogo": {
+     "description": "Screensaver component: Moonfin Logo"
+   },
+@@ -8022,7 +8022,7 @@
+   "@cancelRequest4k": {
+     "description": "Button/dialog title to cancel a 4K media request"
+   },
+-  "playInMoonfin": "Play in Moonfin",
++  "playInMoonfin": "Play in SOULFLIX",
+   "@playInMoonfin": {
+     "description": "Button to play available media in Moonfin"
+   },
+@@ -8092,7 +8092,7 @@
+   "@keep": {
+     "description": "Button to keep/dismiss a cancel dialog"
+   },
+-  "itemNotFoundInLibrary": "Item not found in your Moonfin library",
++  "itemNotFoundInLibrary": "Item not found in your SOULFLIX library",
+   "@itemNotFoundInLibrary": {
+     "description": "Snackbar when Seerr item cannot be found in Jellyfin"
+   },
+@@ -9078,7 +9078,7 @@
+     }
+   },
+   "adminServerRebootInProgress": "Server reboot in progress",
+-  "adminServerRebootMessage": "Server reboot in progress, please restart Moonfin",
++  "adminServerRebootMessage": "Server reboot in progress, please restart SOULFLIX",
+ 
+   "adminActiveSessions": "Active Sessions",
+   "adminSessionsLoadFailed": "Failed to load sessions",
+@@ -11241,7 +11241,7 @@
+   "settingsShowLibrariesButtonInNavigation": "Show the libraries button in the navigation bar",
+   "settingsShowSeerrButtonInNavigation": "Show the Seerr button in the navigation bar",
+   "settingsAlwaysExpandNavbarLabels": "Always show text labels in the top navigation bar",
+-  "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
++  "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.",
+   "settingsMediaBarAndLocalPreviews": "Media Bar & Local Previews",
+   "settingsVisualOverlays": "Visual Overlays",
+   "settingsSeasonalSurprise": "Seasonal Surprise",
+@@ -11745,8 +11745,8 @@
+   "displaySinceYouWatchedRows": "Display Since You Watched Rows",
+   "displaySinceYouWatchedRowsSubtitle": "Show and customize Since You Watched rows in Home Sections.",
+   "sinceYouWatchedSource": "Recommendation Source",
+-  "sinceYouWatchedSourceDescription": "Choose recommendation source (Moonfin Recommends custom local algorithm, Server Recommends from your media server, or TMDb's similarity metrics. Note: Online recommendations require Seerr integration).",
+-  "sinceYouWatchedSourceLocal": "Moonfin Recommends",
++  "sinceYouWatchedSourceDescription": "Choose recommendation source (SOULFLIX Recommends custom local algorithm, Server Recommends from your media server, or TMDb's similarity metrics. Note: Online recommendations require Seerr integration).",
++  "sinceYouWatchedSourceLocal": "SOULFLIX Recommends",
+   "sinceYouWatchedSourceServer": "Server Recommends",
+   "sinceYouWatchedSourceOnline": "TMDb Similarity",
+   "sinceYouWatchedSourceType": "Source Type",
+@@ -11834,7 +11834,7 @@
+   "cadenceSlowdownSubtitle": "When Match Frame Rate is off, play 24 fps video 0.1% slower so it fits the TV without dropped frames. Not used when audio is passed through to a receiver.",
+   "cadenceTipTitle": "Turn On Match Frame Rate",
+   "cadenceTipMessage": "This video can't play smoothly at your TV's current refresh rate. On your Apple TV, open Settings > Video and Audio > Match Content and turn on Match Frame Rate.",
+-  "cadenceTipSlowdownHint": "Or turn on Smooth 24 fps on a 60 Hz TV in Moonfin under Playback > Quality & Decoding.",
++  "cadenceTipSlowdownHint": "Or turn on Smooth 24 fps on a 60 Hz TV in SOULFLIX under Playback > Quality & Decoding.",
+   "useExternalPlayer": "Always Use External Player",
+   "useExternalPlayerSubtitle": "Open video playback in your selected external app on Android TV.",
+   "externalPlayerLiveTvOnly": "Live TV Only",
+@@ -11853,12 +11853,12 @@
+   "preferExternalSubtitles": "Prefer External Subtitles",
+   "preferExternalSubtitlesSubtitle": "Prioritize external subtitle files over embedded tracks.",
+   "webDiagnostics": "Web diagnostics",
+-  "webDiagnosticsTitle": "Moonfin Web Diagnostics",
++  "webDiagnosticsTitle": "SOULFLIX Web Diagnostics",
+   "webDiagnosticsIntro": "Use this page to diagnose browser connectivity issues (CORS, mixed content, and discovery settings).",
+   "webDiagnosticsDetectedMixedContentFailure": "Detected Mixed-Content Failure",
+   "webDiagnosticsDetectedCorsPreflightFailure": "Detected CORS/Preflight Failure",
+-  "webDiagnosticsMixedContentFailureBody": "Moonfin detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.",
+-  "webDiagnosticsCorsFailureBody": "Moonfin detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.",
++  "webDiagnosticsMixedContentFailureBody": "SOULFLIX detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.",
++  "webDiagnosticsCorsFailureBody": "SOULFLIX detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.",
+   "webDiagnosticsTargetUrl": "Target URL: {url}",
+   "@webDiagnosticsTargetUrl": {
+     "description": "Target URL shown in diagnostics summary",
+@@ -11888,7 +11888,7 @@
+   "notConfigured": "not configured",
+   "webDiagnosticsMixedContent": "Mixed Content",
+   "webDiagnosticsMixedContentDetected": "This page is loaded over HTTPS, but one or more configured URLs are HTTP. Browsers block HTTPS pages from calling HTTP APIs.",
+-  "webDiagnosticsMixedContentFix": "Fix: serve your media server or proxy endpoint via HTTPS, or load Moonfin over HTTP on trusted local networks only.",
++  "webDiagnosticsMixedContentFix": "Fix: serve your media server or proxy endpoint via HTTPS, or load SOULFLIX over HTTP on trusted local networks only.",
+   "webDiagnosticsNoMixedContentDetected": "No obvious mixed-content configuration detected from current runtime settings.",
+   "webDiagnosticsCorsChecklist": "CORS Checklist",
+   "webDiagnosticsCorsChecklistItem1": "• Allow the browser origin in Access-Control-Allow-Origin.",
+@@ -12164,7 +12164,7 @@
+   "@watchPartyRoomsEmpty": {
+     "description": "Empty room list on the Watch Parties screen"
+   },
+-  "watchPartyPasteHint": "Pasting an invite link here works too. On a phone, the link opens Moonfin straight into the party.",
++  "watchPartyPasteHint": "Pasting an invite link here works too. On a phone, the link opens SOULFLIX straight into the party.",
+   "@watchPartyPasteHint": {
+     "description": "Hint under the room code field on the Watch Parties screen"
+   },
+@@ -14025,7 +14025,7 @@
+   "@impellerRendering": {
+     "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
+   },
+-  "impellerRenderingSubtitle": "Impeller is Flutter's modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart Moonfin to apply.",
++  "impellerRenderingSubtitle": "Impeller is Flutter's modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart SOULFLIX to apply.",
+   "@impellerRenderingSubtitle": {
+     "description": "Explanatory description under the rendering engine setting."
+   },
+@@ -14036,7 +14036,7 @@
+   "@impellerRestartTitle": {
+     "description": "Title of the dialog shown after changing the rendering engine."
+   },
+-  "impellerRestartMessage": "Moonfin needs to restart to change the rendering engine. Close the app now, then reopen it to apply.",
++  "impellerRestartMessage": "SOULFLIX needs to restart to change the rendering engine. Close the app now, then reopen it to apply.",
+   "@impellerRestartMessage": {
+     "description": "Body of the dialog shown after changing the rendering engine."
+   },
+@@ -14877,7 +14877,7 @@
+       }
+     }
+   },
+-  "autoDownloadTranscodedForegroundNote": "Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.",
++  "autoDownloadTranscodedForegroundNote": "Transcoded qualities only download while SOULFLIX is open. Original quality also downloads in the background.",
+   "@autoDownloadTranscodedForegroundNote": {
+     "description": "Shown under transcoded options when choosing the quality of an auto-download subscription"
+   },
+@@ -14885,7 +14885,7 @@
+   "@autoDownloadTranscodedRunningNote": {
+     "description": "Shown under a running transcoded download that a subscription queued"
+   },
+-  "autoDownloadForegroundOnly": "Downloads only while Moonfin is open",
++  "autoDownloadForegroundOnly": "Downloads only while SOULFLIX is open",
+   "@autoDownloadForegroundOnly": {
+     "description": "Short note next to a followed series in a transcoded quality"
+   },
+@@ -14919,7 +14919,7 @@
+   "@smartDownloadsEnable": {
+     "description": "Switch that swaps a watched downloaded episode for the next episodes of the series"
+   },
+-  "smartDownloadsEnableDescription": "When you finish an episode on any device, Moonfin downloads the next ones. Episodes it downloads are deleted once watched.",
++  "smartDownloadsEnableDescription": "When you finish an episode on any device, SOULFLIX downloads the next ones. Episodes it downloads are deleted once watched.",
+   "@smartDownloadsEnableDescription": {
+     "description": "Explains the smart downloads switch, including that watched episodes are deleted"
+   },
+@@ -15025,15 +15025,15 @@
+   "@autoDownloadBackgroundRefresh": {
+     "description": "Setting that lets the system wake the app to check for new episodes"
+   },
+-  "autoDownloadBackgroundRefreshSubtitle": "Allow the system to check for new episodes periodically while Moonfin is closed",
++  "autoDownloadBackgroundRefreshSubtitle": "Allow the system to check for new episodes periodically while SOULFLIX is closed",
+   "@autoDownloadBackgroundRefreshSubtitle": {
+     "description": "Explains the background refresh setting"
+   },
+-  "autoDownloadBackgroundRefreshDenied": "Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.",
++  "autoDownloadBackgroundRefreshDenied": "Background App Refresh is disabled for SOULFLIX. Enable it in iOS Settings.",
+   "@autoDownloadBackgroundRefreshDenied": {
+     "description": "Shown when iOS forbids background refresh for the app"
+   },
+-  "autoDownloadBackgroundRestrictedAndroid": "Background usage is restricted for Moonfin in Android Settings.",
++  "autoDownloadBackgroundRestrictedAndroid": "Background usage is restricted for SOULFLIX in Android Settings.",
+   "@autoDownloadBackgroundRestrictedAndroid": {
+     "description": "Shown when Android restricts the app from running in the background"
+   },
+@@ -15327,7 +15327,7 @@
+   "@topShelf": {
+     "description": "Apple TV settings label for what the tvOS home screen shows above the Moonfin icon. Top Shelf is Apple's name for that area"
+   },
+-  "topShelfDescription": "What the Apple TV home screen shows above the Moonfin icon when it is selected. This setting stays on this device.",
++  "topShelfDescription": "What the Apple TV home screen shows above the SOULFLIX icon when it is selected. This setting stays on this device.",
+   "@topShelfDescription": {
+     "description": "Apple TV settings subtitle for the Top Shelf option"
+   },
+@@ -15335,7 +15335,7 @@
+   "@topShelfLatestMedia": {
+     "description": "Top Shelf option that shows a carousel of the newest items from the home screen's Latest rows"
+   },
+-  "topShelfAppBanner": "Moonfin banner",
++  "topShelfAppBanner": "SOULFLIX banner",
+   "@topShelfAppBanner": {
+     "description": "Top Shelf option that shows only the static Moonfin logo banner, nothing from the library"
+   },
+@@ -16478,7 +16478,7 @@
+   "@siloNativeOfferTitle": {
+     "description": "Title of the dialog shown when the address being added is Silo's Jellyfin-compatible service and Silo's own API answers on another port of the same host"
+   },
+-  "siloNativeOfferMessage": "This address is the Jellyfin-compatible service of {serverName}. Moonfin can connect to Silo directly at {address}, with Silo's own features.",
++  "siloNativeOfferMessage": "This address is the Jellyfin-compatible service of {serverName}. SOULFLIX can connect to Silo directly at {address}, with Silo's own features.",
+   "@siloNativeOfferMessage": {
+     "description": "Body of the dialog offering to add a Silo server natively instead of through its Jellyfin-compatible service",
+     "placeholders": {
+@@ -16498,11 +16498,11 @@
+   "@siloNativeOfferKeep": {
+     "description": "Button: add the address as a Jellyfin server, as entered"
+   },
+-  "siloAppUpdateRequired": "This Silo server needs a newer version of Moonfin. Update Moonfin to use it.",
++  "siloAppUpdateRequired": "This Silo server needs a newer version of SOULFLIX. Update SOULFLIX to use it.",
+   "@siloAppUpdateRequired": {
+     "description": "Shown when a Silo server no longer speaks the API this version of Moonfin uses (its API is newer)"
+   },
+-  "siloServerUpdateRequired": "This Silo server is too old for this version of Moonfin. Update Silo to use it.",
++  "siloServerUpdateRequired": "This Silo server is too old for this version of SOULFLIX. Update Silo to use it.",
+   "@siloServerUpdateRequired": {
+     "description": "Shown when a Silo server's API is older than the one this version of Moonfin uses"
+   },
+@@ -16554,7 +16554,7 @@
+   "@siloPlaybackUnavailable": {
+     "description": "Player message: the Silo server has playback switched off for this account"
+   },
+-  "siloPlaybackUpdateRequired": "This Silo server needs a newer version of Moonfin to play.",
++  "siloPlaybackUpdateRequired": "This Silo server needs a newer version of SOULFLIX to play.",
+   "@siloPlaybackUpdateRequired": {
+     "description": "Player message: the Silo server no longer speaks the playback protocol this version of Moonfin uses"
+   },
+@@ -16672,7 +16672,7 @@
+   "@rommLinked": {
+     "description": "Shown when the user's RomM account is linked and the server sent no user name"
+   },
+-  "rommUnlinkNote": "Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.",
++  "rommUnlinkNote": "Unlinking stops SOULFLIX from using your RomM key. The key stays in RomM until you remove it from your API tokens there.",
+   "@rommUnlinkNote": {
+     "description": "Explains what Unlink does on the RomM account screen"
+   },
+@@ -16688,7 +16688,7 @@
+   "@rommLinkDenied": {
+     "description": "Error when the user declined the RomM link request"
+   },
+-  "rommUnreachable": "Moonfin couldn't reach RomM. Try again in a moment.",
++  "rommUnreachable": "SOULFLIX couldn't reach RomM. Try again in a moment.",
+   "@rommUnreachable": {
+     "description": "Error when the server couldn't reach RomM while linking"
+   },
+@@ -17217,7 +17217,7 @@
+   "@calendarProblemAdminsOnly": {
+     "description": "Calendar message when the server admin keeps the calendar to admins"
+   },
+-  "calendarProblemNeedsSeerr": "An admin needs to sign in to Seerr in Moonfin before the calendar can load.",
++  "calendarProblemNeedsSeerr": "An admin needs to sign in to Seerr in SOULFLIX before the calendar can load.",
+   "@calendarProblemNeedsSeerr": {
+     "description": "Calendar message when the server can't reach Sonarr and Radarr yet"
+   },
+@@ -17853,11 +17853,11 @@
+   "@remoteMediaNotificationSubtitle": {
+     "description": "Subtitle for the remote playback notification toggle in General settings on Android mobile"
+   },
+-  "remoteActivityWatching": "Watching on Moonfin",
++  "remoteActivityWatching": "Watching on SOULFLIX",
+   "@remoteActivityWatching": {
+     "description": "Line in the Android media notification that mirrors a video another device on the same account is playing. Moonfin is the app name"
+   },
+-  "remoteActivityListening": "Listening on Moonfin",
++  "remoteActivityListening": "Listening on SOULFLIX",
+   "@remoteActivityListening": {
+     "description": "Line in the Android media notification that mirrors music or an audiobook another device on the same account is playing. Moonfin is the app name"
+   },
 diff --git a/lib/l10n/app_en_GB.arb b/lib/l10n/app_en_GB.arb
-index aef12cc5e51123ed248eb4f3a321a61a97cd167b..8b18b3ab818a171e4ed3575ff57a272cba626128 100644
+index aef12cc5e51123ed248eb4f3a321a61a97cd167b..9b878cc65da27798d745d8111485a20bb04211c8 100644
 --- a/lib/l10n/app_en_GB.arb
 +++ b/lib/l10n/app_en_GB.arb
 @@ -1,6 +1,6 @@
@@ -313,6 +816,330 @@ index aef12cc5e51123ed248eb4f3a321a61a97cd167b..8b18b3ab818a171e4ed3575ff57a272c
      "@appTitle": {
          "description": "The application title"
      },
+@@ -82,7 +82,7 @@
+     "@selectServer": {
+         "description": "Button to navigate back to server selection"
+     },
+-    "appVersionFooter": "Moonfin version {version}",
++    "appVersionFooter": "SOULFLIX version {version}",
+     "@appVersionFooter": {
+         "description": "App version shown in footer",
+         "placeholders": {
+@@ -156,7 +156,7 @@
+     "@secureStorageUnavailable": {
+         "description": "Dialog title when system keyring is inaccessible"
+     },
+-    "secureStorageUnavailableMessage": "Moonfin could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
++    "secureStorageUnavailableMessage": "SOULFLIX could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.",
+     "@secureStorageUnavailableMessage": {
+         "description": "Explanation when secure storage is not available"
+     },
+@@ -172,11 +172,11 @@
+     "@settingsAppearanceThemeSubtitle": {
+         "description": "Subtitle for the theme selection screen and theme settings entry"
+     },
+-    "themeMoonfin": "Moonfin",
++    "themeMoonfin": "Classic",
+     "@themeMoonfin": {
+         "description": "Display name for the Moonfin theme"
+     },
+-    "themeMoonfinSubtitle": "The original clean Moonfin default.",
++    "themeMoonfinSubtitle": "The original clean default theme.",
+     "@themeMoonfinSubtitle": {
+         "description": "Preview description for the Moonfin theme"
+     },
+@@ -249,7 +249,7 @@
+             }
+         }
+     },
+-    "exitApp": "Exit Moonfin?",
++    "exitApp": "Exit SOULFLIX?",
+     "@exitApp": {
+         "description": "Title of exit confirmation dialog"
+     },
+@@ -3080,7 +3080,7 @@
+     "@customMpvConfPath": {
+         "description": "Setting for custom mpv.conf path"
+     },
+-    "notSetMpvConf": "Not set. Moonfin will try a default mpv.conf in app/data folders.",
++    "notSetMpvConf": "Not set. SOULFLIX will try a default mpv.conf in app/data folders.",
+     "@notSetMpvConf": {
+         "description": "Description when no custom mpv.conf is set"
+     },
+@@ -3307,7 +3307,7 @@
+     "@saveToDownloadsFolder": {
+         "description": "Setting for saving to downloads folder"
+     },
+-    "downloadsVisibleToOtherApps": "Downloads/Moonfin — visible to other apps",
++    "downloadsVisibleToOtherApps": "Downloads/SOULFLIX — visible to other apps",
+     "@downloadsVisibleToOtherApps": {
+         "description": "Description for downloads folder visibility"
+     },
+@@ -3343,7 +3343,7 @@
+     "@saveToDownloadsFolderQuestion": {
+         "description": "Dialog title for saving to downloads folder"
+     },
+-    "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/Moonfin on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
++    "saveToDownloadsFolderDescription": "Downloaded media will be saved to Downloads/SOULFLIX on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.",
+     "@saveToDownloadsFolderDescription": {
+         "description": "Description for saving to downloads folder"
+     },
+@@ -3475,7 +3475,7 @@
+     "@libraryVisibility": {
+         "description": "Section title for library visibility"
+     },
+-    "libraryVisibilityDescription": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
++    "libraryVisibilityDescription": "Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.",
+     "@libraryVisibilityDescription": {
+         "description": "Explanation shown on the library visibility settings screen"
+     },
+@@ -3524,7 +3524,7 @@
+     "@mediaBarModeDescription": {
+         "description": "Description for media bar style setting"
+     },
+-    "mediaBarModeMoonfin": "Moonfin",
++    "mediaBarModeMoonfin": "SOULFLIX",
+     "@mediaBarModeMoonfin": {
+         "description": "Media bar style option: Moonfin"
+     },
+@@ -4248,7 +4248,7 @@
+     "@cancelRequest": {
+         "description": "Button/dialog title to cancel a media request"
+     },
+-    "playInMoonfin": "Play in Moonfin",
++    "playInMoonfin": "Play in SOULFLIX",
+     "@playInMoonfin": {
+         "description": "Button to play available media in Moonfin"
+     },
+@@ -4302,7 +4302,7 @@
+     "@keep": {
+         "description": "Button to keep/dismiss a cancel dialog"
+     },
+-    "itemNotFoundInLibrary": "Item not found in your Moonfin library",
++    "itemNotFoundInLibrary": "Item not found in your SOULFLIX library",
+     "@itemNotFoundInLibrary": {
+         "description": "Snackbar when Seerr item cannot be found in Jellyfin"
+     },
+@@ -4606,7 +4606,7 @@
+         }
+     },
+     "adminServerRebootInProgress": "Server reboot in progress",
+-    "adminServerRebootMessage": "Server reboot in progress, please restart Moonfin",
++    "adminServerRebootMessage": "Server reboot in progress, please restart SOULFLIX",
+     "adminActiveSessions": "Active Sessions",
+     "adminSessionsLoadFailed": "Failed to load sessions",
+     "adminNoActiveSessions": "No active sessions",
+@@ -6497,7 +6497,7 @@
+     "settingsShowGenresButtonInNavigation": "Show the genres button in the navigation bar",
+     "settingsShowFavoritesButtonInNavigation": "Show the favourites button in the navigation bar",
+     "settingsShowLibrariesButtonInNavigation": "Show the libraries button in the navigation bar",
+-    "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart Moonfin for changes to take effect.",
++    "settingsLibraryVisibilitySubtitle": "Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.",
+     "settingsMediaBarAndLocalPreviews": "Media Bar & Local Previews",
+     "settingsVisualOverlays": "Visual Overlays",
+     "settingsSeasonalSurprise": "Seasonal Surprise",
+@@ -7066,12 +7066,12 @@
+     "preferSdhSubtitles": "Prefer SDH subtitles",
+     "preferSdhSubtitlesSubtitle": "Prioritize SDH/CC subtitle tracks when auto-selecting.",
+     "webDiagnostics": "Web diagnostics",
+-    "webDiagnosticsTitle": "Moonfin Web Diagnostics",
++    "webDiagnosticsTitle": "SOULFLIX Web Diagnostics",
+     "webDiagnosticsIntro": "Use this page to diagnose browser connectivity issues (CORS, mixed content, and discovery settings).",
+     "webDiagnosticsDetectedMixedContentFailure": "Detected Mixed-Content Failure",
+     "webDiagnosticsDetectedCorsPreflightFailure": "Detected CORS/Preflight Failure",
+-    "webDiagnosticsMixedContentFailureBody": "Moonfin detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.",
+-    "webDiagnosticsCorsFailureBody": "Moonfin detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.",
++    "webDiagnosticsMixedContentFailureBody": "SOULFLIX detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.",
++    "webDiagnosticsCorsFailureBody": "SOULFLIX detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.",
+     "webDiagnosticsTargetUrl": "Target URL: {url}",
+     "@webDiagnosticsTargetUrl": {
+         "description": "Target URL shown in diagnostics summary",
+@@ -7101,7 +7101,7 @@
+     "notConfigured": "not configured",
+     "webDiagnosticsMixedContent": "Mixed Content",
+     "webDiagnosticsMixedContentDetected": "This page is loaded over HTTPS, but one or more configured URLs are HTTP. Browsers block HTTPS pages from calling HTTP APIs.",
+-    "webDiagnosticsMixedContentFix": "Fix: serve your media server or proxy endpoint via HTTPS, or load Moonfin over HTTP on trusted local networks only.",
++    "webDiagnosticsMixedContentFix": "Fix: serve your media server or proxy endpoint via HTTPS, or load SOULFLIX over HTTP on trusted local networks only.",
+     "webDiagnosticsNoMixedContentDetected": "No obvious mixed-content configuration detected from current runtime settings.",
+     "webDiagnosticsCorsChecklist": "CORS Checklist",
+     "webDiagnosticsCorsChecklistItem1": "• Allow the browser origin in Access-Control-Allow-Origin.",
+@@ -7625,11 +7625,11 @@
+     "@recommendationSystem": {
+         "description": "Label for the Recommendation System setting"
+     },
+-    "recommendationSystemSubtitle": "Use the Moonfin Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb's Similarity Metrics. Note: Online recommendations require Seerr integration.",
++    "recommendationSystemSubtitle": "Use the SOULFLIX Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb's Similarity Metrics. Note: Online recommendations require Seerr integration.",
+     "@recommendationSystemSubtitle": {
+         "description": "Explanation under the recommendation system setting"
+     },
+-    "recommendationSystemMoonfin": "Moonfin Recommends",
++    "recommendationSystemMoonfin": "SOULFLIX Recommends",
+     "@recommendationSystemMoonfin": {
+         "description": "Recommendation system option: Moonfin Recommends"
+     },
+@@ -7641,7 +7641,7 @@
+     "@recommendationsApplyParentalRatingCap": {
+         "description": "Label for the toggle that controls whether similar suggestions are capped by target media parental rating"
+     },
+-    "recommendationsApplyParentalRatingCapSubtitle": "Limit Moonfin Recommends suggestions by parental rating of target media",
++    "recommendationsApplyParentalRatingCapSubtitle": "Limit SOULFLIX Recommends suggestions by parental rating of target media",
+     "@recommendationsApplyParentalRatingCapSubtitle": {
+         "description": "Explanation under the parental rating cap setting toggle"
+     },
+@@ -7705,7 +7705,7 @@
+     "@customThemeTitle": {
+         "description": "Title for the custom theme settings section"
+     },
+-    "customThemeSubtitle": "Custom themes alter visual elements across Moonfin. Choose one of these options to suit your style.",
++    "customThemeSubtitle": "Custom themes alter visual elements across SOULFLIX. Choose one of these options to suit your style.",
+     "@customThemeSubtitle": {
+         "description": "Description under custom themes section"
+     },
+@@ -7891,7 +7891,7 @@
+     "@shuffleAllMusic": {
+         "description": "Car browse action that shuffles the whole music library"
+     },
+-    "carSignInPrompt": "Sign in to Moonfin on your phone",
++    "carSignInPrompt": "Sign in to SOULFLIX on your phone",
+     "@carSignInPrompt": {
+         "description": "Shown in the car when no account is signed in"
+     },
+@@ -8159,7 +8159,7 @@
+     "@sdCard": {
+         "description": "Download location option for a removable storage volume"
+     },
+-    "downloadLocationLimitedByAndroid": "Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.",
++    "downloadLocationLimitedByAndroid": "Android only lets SOULFLIX write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.",
+     "@downloadLocationLimitedByAndroid": {
+         "description": "Note shown when the only download location Android allows is the default one"
+     },
+@@ -9291,7 +9291,7 @@
+     "@impellerRendering": {
+         "description": "Title of the setting that selects the Flutter rendering engine (Impeller vs. legacy)."
+     },
+-    "impellerRenderingSubtitle": "Impeller is Flutter's modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart Moonfin to apply.",
++    "impellerRenderingSubtitle": "Impeller is Flutter's modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart SOULFLIX to apply.",
+     "@impellerRenderingSubtitle": {
+         "description": "Explanatory description under the rendering engine setting."
+     },
+@@ -9302,7 +9302,7 @@
+     "@impellerRestartTitle": {
+         "description": "Title of the dialog shown after changing the rendering engine."
+     },
+-    "impellerRestartMessage": "Moonfin needs to restart to change the rendering engine. Close the app now, then reopen it to apply.",
++    "impellerRestartMessage": "SOULFLIX needs to restart to change the rendering engine. Close the app now, then reopen it to apply.",
+     "@impellerRestartMessage": {
+         "description": "Body of the dialog shown after changing the rendering engine."
+     },
+@@ -9623,7 +9623,7 @@
+     "@interfaceLayout": {
+         "description": "Setting to override which UI layout the app uses"
+     },
+-    "interfaceLayoutSubtitle": "Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.",
++    "interfaceLayoutSubtitle": "Override the detected layout when this device is read wrong. Restart SOULFLIX for changes to take effect.",
+     "@interfaceLayoutSubtitle": {
+         "description": "Subtitle for the interface layout setting"
+     },
+@@ -10673,7 +10673,7 @@
+     "@shortcutToggleFullscreen": {
+         "description": "F11 and Alt+Enter anywhere, F in the player"
+     },
+-    "shortcutQuit": "Quit Moonfin",
++    "shortcutQuit": "Quit SOULFLIX",
+     "@shortcutQuit": {
+         "description": "What Ctrl+Q does on desktop"
+     },
+@@ -10892,7 +10892,7 @@
+     "@loadingAnimation": {
+         "description": "Setting title for custom loading animation"
+     },
+-    "loadingAnimationDescription": "Customize the loading animations used throughout Moonfin",
++    "loadingAnimationDescription": "Customize the loading animations used throughout SOULFLIX",
+     "@loadingAnimationDescription": {
+         "description": "Description for loading animation customization settings"
+     },
+@@ -10904,7 +10904,7 @@
+     "@loadingAnimationImage": {
+         "description": "Title for loading animation image selection"
+     },
+-    "loadingAnimationImageMoonfinLogo": "Moonfin Logo",
++    "loadingAnimationImageMoonfinLogo": "SOULFLIX Logo",
+     "@loadingAnimationImageMoonfinLogo": {
+         "description": "Loading animation image option: Moonfin Logo"
+     },
+@@ -10920,7 +10920,7 @@
+     "@loadingAnimationImageMoonPhases": {
+         "description": "Loading animation image option: Moon Phases"
+     },
+-    "loadingAnimationImageMoonfinPhases": "Moonfin Phases",
++    "loadingAnimationImageMoonfinPhases": "SOULFLIX Phases",
+     "@loadingAnimationImageMoonfinPhases": {
+         "description": "Loading animation image option: Moonfin Phases in brand gradient"
+     },
+@@ -11191,7 +11191,7 @@
+     "@screensaverBackdropBlack": {
+         "description": "Screensaver backdrop: Black"
+     },
+-    "screensaverBackdropMoonfin": "Moonfin",
++    "screensaverBackdropMoonfin": "SOULFLIX",
+     "@screensaverBackdropMoonfin": {
+         "description": "Screensaver backdrop: Moonfin"
+     },
+@@ -11211,7 +11211,7 @@
+     "@screensaverAdditionalComponent": {
+         "description": "Setting for screensaver additional component"
+     },
+-    "screensaverComponentMoonfinLogo": "Moonfin Logo",
++    "screensaverComponentMoonfinLogo": "SOULFLIX Logo",
+     "@screensaverComponentMoonfinLogo": {
+         "description": "Screensaver component: Moonfin Logo"
+     },
+@@ -12033,7 +12033,7 @@
+             }
+         }
+     },
+-    "autoDownloadTranscodedForegroundNote": "Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.",
++    "autoDownloadTranscodedForegroundNote": "Transcoded qualities only download while SOULFLIX is open. Original quality also downloads in the background.",
+     "@autoDownloadTranscodedForegroundNote": {
+         "description": "Shown under transcoded options when choosing the quality of an auto-download subscription"
+     },
+@@ -12041,7 +12041,7 @@
+     "@autoDownloadTranscodedRunningNote": {
+         "description": "Shown under a running transcoded download that a subscription queued"
+     },
+-    "autoDownloadForegroundOnly": "Downloads only while Moonfin is open",
++    "autoDownloadForegroundOnly": "Downloads only while SOULFLIX is open",
+     "@autoDownloadForegroundOnly": {
+         "description": "Short note next to a followed series in a transcoded quality"
+     },
+@@ -12111,15 +12111,15 @@
+     "@autoDownloadBackgroundRefresh": {
+         "description": "Setting that lets the system wake the app to check for new episodes"
+     },
+-    "autoDownloadBackgroundRefreshSubtitle": "Allow the system to check for new episodes periodically while Moonfin is closed",
++    "autoDownloadBackgroundRefreshSubtitle": "Allow the system to check for new episodes periodically while SOULFLIX is closed",
+     "@autoDownloadBackgroundRefreshSubtitle": {
+         "description": "Explains the background refresh setting"
+     },
+-    "autoDownloadBackgroundRefreshDenied": "Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.",
++    "autoDownloadBackgroundRefreshDenied": "Background App Refresh is disabled for SOULFLIX. Enable it in iOS Settings.",
+     "@autoDownloadBackgroundRefreshDenied": {
+         "description": "Shown when iOS forbids background refresh for the app"
+     },
+-    "autoDownloadBackgroundRestrictedAndroid": "Background usage is restricted for Moonfin in Android Settings.",
++    "autoDownloadBackgroundRestrictedAndroid": "Background usage is restricted for SOULFLIX in Android Settings.",
+     "@autoDownloadBackgroundRestrictedAndroid": {
+         "description": "Shown when Android restricts the app from running in the background"
+     },
+@@ -12764,7 +12764,7 @@
+     "@calendarReleaseDigital": {
+         "description": "Release format before the date in the Radarr calendar row, e.g. 'Digital · Tomorrow (Nov 4)'"
+     },
+-    "sinceYouWatchedSourceLocal": "Moonfin Recommends",
++    "sinceYouWatchedSourceLocal": "SOULFLIX Recommends",
+     "sinceYouWatchedSourceServer": "Server Recommends",
+     "sinceYouWatchedSourceOnline": "TMDb Similarity",
+     "calendarSettingsSpecials": "Specials",
 diff --git a/lib/l10n/app_eo.arb b/lib/l10n/app_eo.arb
 index d99a4ed3af21906aaa469e5fc41c1e3b992ac87d..9f5eb094d399e90d54558bd1a9ff13d391dc1f95 100644
 --- a/lib/l10n/app_eo.arb
@@ -700,7 +1527,7 @@ index f3504fb000e3502887ade3249f20fa940f0a5327..65747d044d2cafc224fd7f07ad701ebf
    @override
    String get animeMarkerFiller => 'Filler';
 diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
-index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95340474d6 100644
+index f3e6a881961a63c776b09b164086ea624043ba24..d761846187cb00b874c272015a95d96e84f78074 100644
 --- a/lib/l10n/app_localizations_en.dart
 +++ b/lib/l10n/app_localizations_en.dart
 @@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
@@ -712,6 +1539,85 @@ index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95
  
    @override
    String get animeMarkerFiller => 'Filler';
+@@ -177,7 +177,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String appVersionFooter(String version) {
+-    return 'Moonfin version $version';
++    return 'SOULFLIX version $version';
+   }
+ 
+   @override
+@@ -229,7 +229,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get secureStorageUnavailableMessage =>
+-      'Moonfin could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.';
++      'SOULFLIX could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.';
+ 
+   @override
+   String get ok => 'OK';
+@@ -505,10 +505,10 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get recommendationSystemSubtitle =>
+-      'Use the Moonfin Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb\'s Similarity Metrics. Note: Online recommendations require Seerr integration.';
++      'Use the SOULFLIX Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb\'s Similarity Metrics. Note: Online recommendations require Seerr integration.';
+ 
+   @override
+-  String get recommendationSystemMoonfin => 'Moonfin Recommends';
++  String get recommendationSystemMoonfin => 'SOULFLIX Recommends';
+ 
+   @override
+   String get recommendationSystemJellyfin => 'Server Recommends';
+@@ -522,7 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get recommendationsApplyParentalRatingCapSubtitle =>
+-      'Limit Moonfin Recommends suggestions by parental rating of target media';
++      'Limit SOULFLIX Recommends suggestions by parental rating of target media';
+ 
+   @override
+   String get interfaceStyle => 'Interface Style';
+@@ -545,7 +545,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get interfaceLayoutSubtitle =>
+-      'Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.';
++      'Override the detected layout when this device is read wrong. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get interfaceLayoutAutomatic => 'Automatic';
+@@ -630,14 +630,14 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get customThemeSubtitle =>
+-      'Custom themes alter visual elements across Moonfin. Choose one of these options to suit your style.';
++      'Custom themes alter visual elements across SOULFLIX. Choose one of these options to suit your style.';
+ 
+   @override
+   String get keyboardStyle => 'Keyboard Style';
+ 
+   @override
+   String get keyboardStyleDescription =>
+-      'Native uses your TV\'s own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
++      'Native uses your TV\'s own keyboard. Classic is the original SOULFLIX keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.';
+ 
+   @override
+   String get keyboardStyleNative => 'Native';
+@@ -671,10 +671,10 @@ class AppLocalizationsEn extends AppLocalizations {
+       'Let a connected game controller move focus and select items';
+ 
+   @override
+-  String get themeMoonfin => 'Moonfin';
++  String get themeMoonfin => 'Classic';
+ 
+   @override
+-  String get themeMoonfinSubtitle => 'The original clean Moonfin default.';
++  String get themeMoonfinSubtitle => 'The original clean default theme.';
+ 
+   @override
+   String get themeNeonPulse => 'Neon Pulse';
 @@ -771,7 +771,7 @@ class AppLocalizationsEn extends AppLocalizations {
    }
  
@@ -721,6 +1627,396 @@ index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95
  
    @override
    String get exitAppConfirmation => 'Are you sure you want to exit?';
+@@ -1949,7 +1949,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get shuffleAllMusic => 'Shuffle all music';
+ 
+   @override
+-  String get carSignInPrompt => 'Sign in to Moonfin on your phone';
++  String get carSignInPrompt => 'Sign in to SOULFLIX on your phone';
+ 
+   @override
+   String get carServerUnreachable => 'Can\'t reach your server';
+@@ -2229,7 +2229,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get shortcutToggleFullscreen => 'Fullscreen on or off';
+ 
+   @override
+-  String get shortcutQuit => 'Quit Moonfin';
++  String get shortcutQuit => 'Quit SOULFLIX';
+ 
+   @override
+   String get shortcutPlayPause => 'Play or pause';
+@@ -2400,7 +2400,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get bookReadingUnavailableMessage =>
+-      'Open it in Moonfin on a phone, tablet or computer to read it. Audiobooks still play here.';
++      'Open it in SOULFLIX on a phone, tablet or computer to read it. Audiobooks still play here.';
+ 
+   @override
+   String formatCannotRenderInApp(String extension) {
+@@ -3235,7 +3235,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get loadingAnimationDescription =>
+-      'Customize the loading animations used throughout Moonfin';
++      'Customize the loading animations used throughout SOULFLIX';
+ 
+   @override
+   String get loadingAnimationConfiguration => 'Loading Animation Configuration';
+@@ -3244,7 +3244,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get loadingAnimationImage => 'Image';
+ 
+   @override
+-  String get loadingAnimationImageMoonfinLogo => 'Moonfin Logo';
++  String get loadingAnimationImageMoonfinLogo => 'SOULFLIX Logo';
+ 
+   @override
+   String get loadingAnimationImageSpinner => 'Spinner';
+@@ -3256,7 +3256,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get loadingAnimationImageMoonPhases => 'Moon Phases';
+ 
+   @override
+-  String get loadingAnimationImageMoonfinPhases => 'Moonfin Phases';
++  String get loadingAnimationImageMoonfinPhases => 'SOULFLIX Phases';
+ 
+   @override
+   String get loadingAnimationImageNeonfinPhases => 'Neonfin Phases';
+@@ -4358,7 +4358,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get notSetMpvConf =>
+-      'Not set. Moonfin will try a default mpv.conf in app/data folders.';
++      'Not set. SOULFLIX will try a default mpv.conf in app/data folders.';
+ 
+   @override
+   String get selectMpvConf => 'Select mpv.conf';
+@@ -4657,14 +4657,14 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get downloadLocationLimitedByAndroid =>
+-      'Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
++      'Android only lets SOULFLIX write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
+ 
+   @override
+   String get saveToDownloadsFolder => 'Save to Downloads Folder';
+ 
+   @override
+   String get downloadsVisibleToOtherApps =>
+-      'Downloads/Moonfin — visible to other apps';
++      'Downloads/SOULFLIX — visible to other apps';
+ 
+   @override
+   String get dangerZone => 'Danger Zone';
+@@ -4694,7 +4694,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get saveToDownloadsFolderDescription =>
+-      'Downloaded media will be saved to Downloads/Moonfin on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.';
++      'Downloaded media will be saved to Downloads/SOULFLIX on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.';
+ 
+   @override
+   String get transcodingTimeRemainingUnavailable =>
+@@ -4979,7 +4979,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get libraryVisibilityDescription =>
+-      'Toggle home page visibility per library. Restart Moonfin for changes to take effect.';
++      'Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get showInNavigation => 'Show in navigation';
+@@ -5048,7 +5048,7 @@ class AppLocalizationsEn extends AppLocalizations {
+       'Show the top half of the first row along the bottom of the media bar';
+ 
+   @override
+-  String get mediaBarModeMoonfin => 'Moonfin';
++  String get mediaBarModeMoonfin => 'SOULFLIX';
+ 
+   @override
+   String get mediaBarModeMakd => 'MakD';
+@@ -5427,11 +5427,11 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get sleepAfterIdleDescriptionAndroid =>
+-      'Close Moonfin after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
++      'Close SOULFLIX after this long without a button press so your TV\'s own screensaver and sleep timer can take over. Anything paused is stopped first, so it keeps its resume point.';
+ 
+   @override
+   String get sleepAfterIdleDescriptionAppleTv =>
+-      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. Moonfin stays open, so you pick up right where you left off.';
++      'After this long without a button press, hand the screen back to your Apple TV\'s own screensaver and sleep setting. SOULFLIX stays open, so you pick up right where you left off.';
+ 
+   @override
+   String get maxAgeRating => 'Max Age Rating';
+@@ -5476,7 +5476,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get screensaverBackdropBlack => 'Black';
+ 
+   @override
+-  String get screensaverBackdropMoonfin => 'Moonfin';
++  String get screensaverBackdropMoonfin => 'SOULFLIX';
+ 
+   @override
+   String get screensaverBackdropCalm => 'Calm';
+@@ -5491,7 +5491,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get screensaverAdditionalComponent => 'Additional Component';
+ 
+   @override
+-  String get screensaverComponentMoonfinLogo => 'Moonfin Logo';
++  String get screensaverComponentMoonfinLogo => 'SOULFLIX Logo';
+ 
+   @override
+   String get screensaverComponentRunner => 'Runner';
+@@ -6078,7 +6078,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get cancelRequest4k => 'Cancel 4K Request';
+ 
+   @override
+-  String get playInMoonfin => 'Play in Moonfin';
++  String get playInMoonfin => 'Play in SOULFLIX';
+ 
+   @override
+   String get requestedByLabel => 'Requested by';
+@@ -6123,7 +6123,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get keep => 'Keep';
+ 
+   @override
+-  String get itemNotFoundInLibrary => 'Item not found in your Moonfin library';
++  String get itemNotFoundInLibrary => 'Item not found in your SOULFLIX library';
+ 
+   @override
+   String get errorSearchingLibrary => 'Error searching library';
+@@ -8129,7 +8129,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get adminServerRebootMessage =>
+-      'Server reboot in progress, please restart Moonfin';
++      'Server reboot in progress, please restart SOULFLIX';
+ 
+   @override
+   String get adminActiveSessions => 'Active Sessions';
+@@ -11902,7 +11902,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get settingsLibraryVisibilitySubtitle =>
+-      'Toggle home page visibility per library. Restart Moonfin for changes to take effect.';
++      'Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get settingsMediaBarAndLocalPreviews => 'Media Bar & Local Previews';
+@@ -12671,10 +12671,10 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get sinceYouWatchedSourceDescription =>
+-      'Choose recommendation source (Moonfin Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
++      'Choose recommendation source (SOULFLIX Recommends custom local algorithm, Server Recommends from your media server, or TMDb\'s similarity metrics. Note: Online recommendations require Seerr integration).';
+ 
+   @override
+-  String get sinceYouWatchedSourceLocal => 'Moonfin Recommends';
++  String get sinceYouWatchedSourceLocal => 'SOULFLIX Recommends';
+ 
+   @override
+   String get sinceYouWatchedSourceServer => 'Server Recommends';
+@@ -12967,7 +12967,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get cadenceTipSlowdownHint =>
+-      'Or turn on Smooth 24 fps on a 60 Hz TV in Moonfin under Playback > Quality & Decoding.';
++      'Or turn on Smooth 24 fps on a 60 Hz TV in SOULFLIX under Playback > Quality & Decoding.';
+ 
+   @override
+   String get useExternalPlayer => 'Always Use External Player';
+@@ -13011,7 +13011,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get webDiagnostics => 'Web diagnostics';
+ 
+   @override
+-  String get webDiagnosticsTitle => 'Moonfin Web Diagnostics';
++  String get webDiagnosticsTitle => 'SOULFLIX Web Diagnostics';
+ 
+   @override
+   String get webDiagnosticsIntro =>
+@@ -13027,11 +13027,11 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get webDiagnosticsMixedContentFailureBody =>
+-      'Moonfin detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.';
++      'SOULFLIX detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.';
+ 
+   @override
+   String get webDiagnosticsCorsFailureBody =>
+-      'Moonfin detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.';
++      'SOULFLIX detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.';
+ 
+   @override
+   String webDiagnosticsTargetUrl(String url) {
+@@ -13079,7 +13079,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get webDiagnosticsMixedContentFix =>
+-      'Fix: serve your media server or proxy endpoint via HTTPS, or load Moonfin over HTTP on trusted local networks only.';
++      'Fix: serve your media server or proxy endpoint via HTTPS, or load SOULFLIX over HTTP on trusted local networks only.';
+ 
+   @override
+   String get webDiagnosticsNoMixedContentDetected =>
+@@ -13397,7 +13397,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get watchPartyPasteHint =>
+-      'Pasting an invite link here works too. On a phone, the link opens Moonfin straight into the party.';
++      'Pasting an invite link here works too. On a phone, the link opens SOULFLIX straight into the party.';
+ 
+   @override
+   String watchPartyWatchingCount(int count) {
+@@ -15248,7 +15248,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get impellerRenderingSubtitle =>
+-      'Impeller is Flutter\'s modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart Moonfin to apply.';
++      'Impeller is Flutter\'s modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart SOULFLIX to apply.';
+ 
+   @override
+   String get impellerAuto => 'Automatic';
+@@ -15264,7 +15264,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get impellerRestartMessage =>
+-      'Moonfin needs to restart to change the rendering engine. Close the app now, then reopen it to apply.';
++      'SOULFLIX needs to restart to change the rendering engine. Close the app now, then reopen it to apply.';
+ 
+   @override
+   String get impellerCloseNow => 'Close app now';
+@@ -15949,7 +15949,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get autoDownloadTranscodedForegroundNote =>
+-      'Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.';
++      'Transcoded qualities only download while SOULFLIX is open. Original quality also downloads in the background.';
+ 
+   @override
+   String get autoDownloadTranscodedRunningNote =>
+@@ -15957,7 +15957,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get autoDownloadForegroundOnly =>
+-      'Downloads only while Moonfin is open';
++      'Downloads only while SOULFLIX is open';
+ 
+   @override
+   String get autoDownloadQualityTitle => 'Auto-download quality';
+@@ -15980,7 +15980,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get smartDownloadsEnableDescription =>
+-      'When you finish an episode on any device, Moonfin downloads the next ones. Episodes it downloads are deleted once watched.';
++      'When you finish an episode on any device, SOULFLIX downloads the next ones. Episodes it downloads are deleted once watched.';
+ 
+   @override
+   String get smartDownloadsKeepReady => 'Episodes to Keep Downloaded';
+@@ -16068,15 +16068,15 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get autoDownloadBackgroundRefreshSubtitle =>
+-      'Allow the system to check for new episodes periodically while Moonfin is closed';
++      'Allow the system to check for new episodes periodically while SOULFLIX is closed';
+ 
+   @override
+   String get autoDownloadBackgroundRefreshDenied =>
+-      'Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.';
++      'Background App Refresh is disabled for SOULFLIX. Enable it in iOS Settings.';
+ 
+   @override
+   String get autoDownloadBackgroundRestrictedAndroid =>
+-      'Background usage is restricted for Moonfin in Android Settings.';
++      'Background usage is restricted for SOULFLIX in Android Settings.';
+ 
+   @override
+   String get autoDownloadCheckNow => 'Check Now';
+@@ -16294,13 +16294,13 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get topShelfDescription =>
+-      'What the Apple TV home screen shows above the Moonfin icon when it is selected. This setting stays on this device.';
++      'What the Apple TV home screen shows above the SOULFLIX icon when it is selected. This setting stays on this device.';
+ 
+   @override
+   String get topShelfLatestMedia => 'Latest media';
+ 
+   @override
+-  String get topShelfAppBanner => 'Moonfin banner';
++  String get topShelfAppBanner => 'SOULFLIX banner';
+ 
+   @override
+   String get keepVideoClearOfDynamicIsland =>
+@@ -17154,7 +17154,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String siloNativeOfferMessage(String serverName, String address) {
+-    return 'This address is the Jellyfin-compatible service of $serverName. Moonfin can connect to Silo directly at $address, with Silo\'s own features.';
++    return 'This address is the Jellyfin-compatible service of $serverName. SOULFLIX can connect to Silo directly at $address, with Silo\'s own features.';
+   }
+ 
+   @override
+@@ -17165,11 +17165,11 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get siloAppUpdateRequired =>
+-      'This Silo server needs a newer version of Moonfin. Update Moonfin to use it.';
++      'This Silo server needs a newer version of SOULFLIX. Update SOULFLIX to use it.';
+ 
+   @override
+   String get siloServerUpdateRequired =>
+-      'This Silo server is too old for this version of Moonfin. Update Silo to use it.';
++      'This Silo server is too old for this version of SOULFLIX. Update Silo to use it.';
+ 
+   @override
+   String get siloTooManyAttempts => 'Too many attempts. Try again later.';
+@@ -17216,7 +17216,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get siloPlaybackUpdateRequired =>
+-      'This Silo server needs a newer version of Moonfin to play.';
++      'This Silo server needs a newer version of SOULFLIX to play.';
+ 
+   @override
+   String get siloPlaybackEndedOnServer =>
+@@ -17305,7 +17305,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get rommUnlinkNote =>
+-      'Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
++      'Unlinking stops SOULFLIX from using your RomM key. The key stays in RomM until you remove it from your API tokens there.';
+ 
+   @override
+   String get rommUnlink => 'Unlink';
+@@ -17319,7 +17319,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get rommUnreachable =>
+-      'Moonfin couldn\'t reach RomM. Try again in a moment.';
++      'SOULFLIX couldn\'t reach RomM. Try again in a moment.';
+ 
+   @override
+   String get rommNotAvailable => 'This server has no RomM library.';
+@@ -17718,7 +17718,7 @@ class AppLocalizationsEn extends AppLocalizations {
+ 
+   @override
+   String get calendarProblemNeedsSeerr =>
+-      'An admin needs to sign in to Seerr in Moonfin before the calendar can load.';
++      'An admin needs to sign in to Seerr in SOULFLIX before the calendar can load.';
+ 
+   @override
+   String get calendarProblemNotConfigured =>
+@@ -18249,10 +18249,10 @@ class AppLocalizationsEn extends AppLocalizations {
+       'Show system media controls when watching on another device';
+ 
+   @override
+-  String get remoteActivityWatching => 'Watching on Moonfin';
++  String get remoteActivityWatching => 'Watching on SOULFLIX';
+ 
+   @override
+-  String get remoteActivityListening => 'Listening on Moonfin';
++  String get remoteActivityListening => 'Listening on SOULFLIX';
+ 
+   @override
+   String get clickpadSeeking => 'Allow Clickpad Seeking';
 @@ -18273,7 +18273,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
    AppLocalizationsEnGb() : super('en_GB');
  
@@ -730,6 +2026,77 @@ index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95
  
    @override
    String get animeMarkerFiller => 'Filler';
+@@ -18371,7 +18371,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String appVersionFooter(String version) {
+-    return 'Moonfin version $version';
++    return 'SOULFLIX version $version';
+   }
+ 
+   @override
+@@ -18423,7 +18423,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get secureStorageUnavailableMessage =>
+-      'Moonfin could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.';
++      'SOULFLIX could not access your system keyring. Login can continue, but secure token storage may be unavailable until the keyring is unlocked.';
+ 
+   @override
+   String get ok => 'OK';
+@@ -18676,10 +18676,10 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get recommendationSystemSubtitle =>
+-      'Use the Moonfin Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb\'s Similarity Metrics. Note: Online recommendations require Seerr integration.';
++      'Use the SOULFLIX Recommends local-library algorithm, Server Recommends from your media server, or the online TMDb\'s Similarity Metrics. Note: Online recommendations require Seerr integration.';
+ 
+   @override
+-  String get recommendationSystemMoonfin => 'Moonfin Recommends';
++  String get recommendationSystemMoonfin => 'SOULFLIX Recommends';
+ 
+   @override
+   String get recommendationSystemJellyfin => 'Server Recommends';
+@@ -18693,7 +18693,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get recommendationsApplyParentalRatingCapSubtitle =>
+-      'Limit Moonfin Recommends suggestions by parental rating of target media';
++      'Limit SOULFLIX Recommends suggestions by parental rating of target media';
+ 
+   @override
+   String get interfaceStyle => 'Interface Style';
+@@ -18716,7 +18716,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get interfaceLayoutSubtitle =>
+-      'Override the detected layout when this device is read wrong. Restart Moonfin for changes to take effect.';
++      'Override the detected layout when this device is read wrong. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get interfaceLayoutAutomatic => 'Automatic';
+@@ -18791,7 +18791,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get customThemeSubtitle =>
+-      'Custom themes alter visual elements across Moonfin. Choose one of these options to suit your style.';
++      'Custom themes alter visual elements across SOULFLIX. Choose one of these options to suit your style.';
+ 
+   @override
+   String get keyboardStyleClassic => 'Classic';
+@@ -18810,10 +18810,10 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+       'Let a connected game controller move focus and select items';
+ 
+   @override
+-  String get themeMoonfin => 'Moonfin';
++  String get themeMoonfin => 'Classic';
+ 
+   @override
+-  String get themeMoonfinSubtitle => 'The original clean Moonfin default.';
++  String get themeMoonfinSubtitle => 'The original clean default theme.';
+ 
+   @override
+   String get themeNeonPulse => 'Neon Pulse';
 @@ -18888,7 +18888,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
    }
  
@@ -739,6 +2106,254 @@ index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95
  
    @override
    String get exitAppConfirmation => 'Are you sure you want to exit?';
+@@ -20005,7 +20005,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get shuffleAllMusic => 'Shuffle all music';
+ 
+   @override
+-  String get carSignInPrompt => 'Sign in to Moonfin on your phone';
++  String get carSignInPrompt => 'Sign in to SOULFLIX on your phone';
+ 
+   @override
+   String get carServerUnreachable => 'Can\'t reach your server';
+@@ -20285,7 +20285,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get shortcutToggleFullscreen => 'Fullscreen on or off';
+ 
+   @override
+-  String get shortcutQuit => 'Quit Moonfin';
++  String get shortcutQuit => 'Quit SOULFLIX';
+ 
+   @override
+   String get shortcutPlayPause => 'Play or pause';
+@@ -21176,7 +21176,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get loadingAnimationDescription =>
+-      'Customize the loading animations used throughout Moonfin';
++      'Customize the loading animations used throughout SOULFLIX';
+ 
+   @override
+   String get loadingAnimationConfiguration => 'Loading Animation Configuration';
+@@ -21185,7 +21185,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get loadingAnimationImage => 'Image';
+ 
+   @override
+-  String get loadingAnimationImageMoonfinLogo => 'Moonfin Logo';
++  String get loadingAnimationImageMoonfinLogo => 'SOULFLIX Logo';
+ 
+   @override
+   String get loadingAnimationImageSpinner => 'Spinner';
+@@ -21197,7 +21197,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get loadingAnimationImageMoonPhases => 'Moon Phases';
+ 
+   @override
+-  String get loadingAnimationImageMoonfinPhases => 'Moonfin Phases';
++  String get loadingAnimationImageMoonfinPhases => 'SOULFLIX Phases';
+ 
+   @override
+   String get loadingAnimationImageNeonfinPhases => 'Neonfin Phases';
+@@ -21995,7 +21995,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get notSetMpvConf =>
+-      'Not set. Moonfin will try a default mpv.conf in app/data folders.';
++      'Not set. SOULFLIX will try a default mpv.conf in app/data folders.';
+ 
+   @override
+   String get selectMpvConf => 'Select mpv.conf';
+@@ -22257,14 +22257,14 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get downloadLocationLimitedByAndroid =>
+-      'Android only lets Moonfin write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
++      'Android only lets SOULFLIX write to the folders it owns, and this device has no removable storage. Turn on Save to Downloads folder above to keep downloads somewhere other apps can reach.';
+ 
+   @override
+   String get saveToDownloadsFolder => 'Save to Downloads folder';
+ 
+   @override
+   String get downloadsVisibleToOtherApps =>
+-      'Downloads/Moonfin — visible to other apps';
++      'Downloads/SOULFLIX — visible to other apps';
+ 
+   @override
+   String get dangerZone => 'Danger Zone';
+@@ -22294,7 +22294,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get saveToDownloadsFolderDescription =>
+-      'Downloaded media will be saved to Downloads/Moonfin on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.';
++      'Downloaded media will be saved to Downloads/SOULFLIX on your device. These files will be visible to other apps such as your gallery or music player.\n\nExisting downloads will remain in their current location.';
+ 
+   @override
+   String get transcodingTimeRemainingUnavailable =>
+@@ -22452,7 +22452,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get libraryVisibilityDescription =>
+-      'Toggle home page visibility per library. Restart Moonfin for changes to take effect.';
++      'Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get showInNavigation => 'Show in navigation';
+@@ -22497,7 +22497,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+       'Choose between various media bar styles, or turn the media bar off';
+ 
+   @override
+-  String get mediaBarModeMoonfin => 'Moonfin';
++  String get mediaBarModeMoonfin => 'SOULFLIX';
+ 
+   @override
+   String get mediaBarModeMakd => 'MakD';
+@@ -22819,7 +22819,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get screensaverBackdropBlack => 'Black';
+ 
+   @override
+-  String get screensaverBackdropMoonfin => 'Moonfin';
++  String get screensaverBackdropMoonfin => 'SOULFLIX';
+ 
+   @override
+   String get screensaverBackdropCalm => 'Calm';
+@@ -22834,7 +22834,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get screensaverAdditionalComponent => 'Additional Component';
+ 
+   @override
+-  String get screensaverComponentMoonfinLogo => 'Moonfin Logo';
++  String get screensaverComponentMoonfinLogo => 'SOULFLIX Logo';
+ 
+   @override
+   String get screensaverComponentRunner => 'Runner';
+@@ -23251,7 +23251,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get cancelRequest4k => 'Cancel 4K Request';
+ 
+   @override
+-  String get playInMoonfin => 'Play in Moonfin';
++  String get playInMoonfin => 'Play in SOULFLIX';
+ 
+   @override
+   String get requestedByLabel => 'Requested by';
+@@ -23296,7 +23296,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get keep => 'Keep';
+ 
+   @override
+-  String get itemNotFoundInLibrary => 'Item not found in your Moonfin library';
++  String get itemNotFoundInLibrary => 'Item not found in your SOULFLIX library';
+ 
+   @override
+   String get errorSearchingLibrary => 'Error searching library';
+@@ -23931,7 +23931,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get adminServerRebootMessage =>
+-      'Server reboot in progress, please restart Moonfin';
++      'Server reboot in progress, please restart SOULFLIX';
+ 
+   @override
+   String get adminActiveSessions => 'Active Sessions';
+@@ -27532,7 +27532,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get settingsLibraryVisibilitySubtitle =>
+-      'Toggle home page visibility per library. Restart Moonfin for changes to take effect.';
++      'Toggle home page visibility per library. Restart SOULFLIX for changes to take effect.';
+ 
+   @override
+   String get settingsMediaBarAndLocalPreviews => 'Media Bar & Local Previews';
+@@ -28242,7 +28242,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get displayStudiosRowsSubtitle => 'Show Studio row in Home Sections.';
+ 
+   @override
+-  String get sinceYouWatchedSourceLocal => 'Moonfin Recommends';
++  String get sinceYouWatchedSourceLocal => 'SOULFLIX Recommends';
+ 
+   @override
+   String get sinceYouWatchedSourceServer => 'Server Recommends';
+@@ -28450,7 +28450,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   String get webDiagnostics => 'Web diagnostics';
+ 
+   @override
+-  String get webDiagnosticsTitle => 'Moonfin Web Diagnostics';
++  String get webDiagnosticsTitle => 'SOULFLIX Web Diagnostics';
+ 
+   @override
+   String get webDiagnosticsIntro =>
+@@ -28466,11 +28466,11 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get webDiagnosticsMixedContentFailureBody =>
+-      'Moonfin detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.';
++      'SOULFLIX detected an HTTPS page trying to call an HTTP server URL. Browsers block this request before it reaches your server.';
+ 
+   @override
+   String get webDiagnosticsCorsFailureBody =>
+-      'Moonfin detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.';
++      'SOULFLIX detected a browser-level request failure that is commonly caused by missing CORS or preflight headers on the media server.';
+ 
+   @override
+   String webDiagnosticsTargetUrl(String url) {
+@@ -28518,7 +28518,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get webDiagnosticsMixedContentFix =>
+-      'Fix: serve your media server or proxy endpoint via HTTPS, or load Moonfin over HTTP on trusted local networks only.';
++      'Fix: serve your media server or proxy endpoint via HTTPS, or load SOULFLIX over HTTP on trusted local networks only.';
+ 
+   @override
+   String get webDiagnosticsNoMixedContentDetected =>
+@@ -29858,7 +29858,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get impellerRenderingSubtitle =>
+-      'Impeller is Flutter\'s modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart Moonfin to apply.';
++      'Impeller is Flutter\'s modern GPU renderer for smoother animations and less stutter. On some TV boxes and older GPUs it can cause glitches or black video; switch it Off if you see those. Automatic picks the best default for your device. Restart SOULFLIX to apply.';
+ 
+   @override
+   String get impellerAuto => 'Automatic';
+@@ -29874,7 +29874,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get impellerRestartMessage =>
+-      'Moonfin needs to restart to change the rendering engine. Close the app now, then reopen it to apply.';
++      'SOULFLIX needs to restart to change the rendering engine. Close the app now, then reopen it to apply.';
+ 
+   @override
+   String get impellerCloseNow => 'Close app now';
+@@ -30353,7 +30353,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get autoDownloadTranscodedForegroundNote =>
+-      'Transcoded qualities only download while Moonfin is open. Original quality also downloads in the background.';
++      'Transcoded qualities only download while SOULFLIX is open. Original quality also downloads in the background.';
+ 
+   @override
+   String get autoDownloadTranscodedRunningNote =>
+@@ -30361,7 +30361,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get autoDownloadForegroundOnly =>
+-      'Downloads only while Moonfin is open';
++      'Downloads only while SOULFLIX is open';
+ 
+   @override
+   String get autoDownloadQualityTitle => 'Auto-download quality';
+@@ -30412,15 +30412,15 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get autoDownloadBackgroundRefreshSubtitle =>
+-      'Allow the system to check for new episodes periodically while Moonfin is closed';
++      'Allow the system to check for new episodes periodically while SOULFLIX is closed';
+ 
+   @override
+   String get autoDownloadBackgroundRefreshDenied =>
+-      'Background App Refresh is disabled for Moonfin. Enable it in iOS Settings.';
++      'Background App Refresh is disabled for SOULFLIX. Enable it in iOS Settings.';
+ 
+   @override
+   String get autoDownloadBackgroundRestrictedAndroid =>
+-      'Background usage is restricted for Moonfin in Android Settings.';
++      'Background usage is restricted for SOULFLIX in Android Settings.';
+ 
+   @override
+   String get autoDownloadCheckNow => 'Check now';
 diff --git a/lib/l10n/app_localizations_eo.dart b/lib/l10n/app_localizations_eo.dart
 index cc564c8392337d5fc62943511b19eeacf3aae835..9919f5258c8efada6c89b194af3bc7f1436cba53 100644
 --- a/lib/l10n/app_localizations_eo.dart
@@ -1818,9 +3433,18 @@ index 31a682a8d2c5a7348b8d9086e2f829387b12b8e3..061fed35b389112c72aca991aed08430
          "description": "The application title"
      },
 diff --git a/lib/ui/screens/auth/server_select_screen.dart b/lib/ui/screens/auth/server_select_screen.dart
-index 225444d541aaa3a3cde6bcf97aa0f99dcdfce19a..d54e3fe050f452e347185fc81e55702b4724ac3a 100644
+index 225444d541aaa3a3cde6bcf97aa0f99dcdfce19a..538adb682133b19e5d872dcdc0eb64300637841f 100644
 --- a/lib/ui/screens/auth/server_select_screen.dart
 +++ b/lib/ui/screens/auth/server_select_screen.dart
+@@ -266,7 +266,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+       final resolvedUserName = (currentUser.name ?? '').trim();
+       final user = PrivateUser(
+         id: resolvedUserId,
+-        name: resolvedUserName.isNotEmpty ? resolvedUserName : 'Moonfin User',
++        name: resolvedUserName.isNotEmpty ? resolvedUserName : 'SOULFLIX User',
+         serverId: server.id,
+         accessToken: credentials.accessToken,
+         lastUsed: DateTime.now(),
 @@ -550,7 +550,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
        footer: Padding(
          padding: const EdgeInsets.only(top: 16),
@@ -1913,6 +3537,113 @@ index 834e82f3d4261e5f4ddb7f1498b2f68851108b39..5e22786bac48e092179f6c75db814ebf
  
  moonfin:
    beta: false
+diff --git a/test/playback/audio_handler_car_messages_test.dart b/test/playback/audio_handler_car_messages_test.dart
+index ec8e5d21908f4c5cc9489255b8104431009c679d..f7ec3f9358ec22fe23c9b69a3a749a5d2707db2c 100644
+--- a/test/playback/audio_handler_car_messages_test.dart
++++ b/test/playback/audio_handler_car_messages_test.dart
+@@ -14,7 +14,7 @@ import 'package:playback_core/playback_core.dart';
+ // copy of itself. Anywhere else it's a playable row. The root also sets the
+ // error state for hosts that show it.
+ 
+-const _signInTitle = 'Sign in to Moonfin on your phone';
++const _signInTitle = 'Sign in to SOULFLIX on your phone';
+ const _offlineTitle = "Can't reach your server";
+ 
+ class _FakeBrowse implements MediaBrowseService {
+diff --git a/test/playback/remote_media_notification_service_test.dart b/test/playback/remote_media_notification_service_test.dart
+index d7732d6ab0b7d77d18b8f7f94792e45e0484b7e3..d400b25fccc3254383a9f20945b7a2c6b16c4179 100644
+--- a/test/playback/remote_media_notification_service_test.dart
++++ b/test/playback/remote_media_notification_service_test.dart
+@@ -283,7 +283,7 @@ void main() {
+     expect(active.jellyfinSessionId, 'sess-tv');
+     expect(active.title, 'The Beast in the Jungle');
+     expect(active.subtitle, 'The Haunting of Bly Manor • S1E9');
+-    expect(active.activityLabel, 'Watching on Moonfin');
++    expect(active.activityLabel, 'Watching on SOULFLIX');
+     expect(active.isPlaying, isTrue);
+     expect(active.position, const Duration(seconds: 120));
+     expect(active.duration, const Duration(seconds: 3000));
+@@ -418,7 +418,7 @@ void main() {
+     expect(active!.isCastBacked, isTrue);
+     expect(active.title, 'Inception');
+     expect(active.subtitle, '2010');
+-    expect(active.activityLabel, 'Watching on Moonfin');
++    expect(active.activityLabel, 'Watching on SOULFLIX');
+     expect(active.position, const Duration(seconds: 60));
+     expect(active.volumePercent, 50);
+ 
+@@ -549,7 +549,7 @@ void main() {
+     expect(active, isNotNull);
+     expect(active!.title, 'Midnight City');
+     expect(active.subtitle, "M83 • Hurry Up, We're Dreaming");
+-    expect(active.activityLabel, 'Listening on Moonfin');
++    expect(active.activityLabel, 'Listening on SOULFLIX');
+   });
+ 
+   test('ignores late getSessions results after clearSessions or client switch', () async {
+diff --git a/test/ui/widgets/playback/playback_tab_title_test.dart b/test/ui/widgets/playback/playback_tab_title_test.dart
+index 9e949bb89c9805fe3245a122591c48f9795864ef..ded091fc52e48901e1732dd14522381d3905893b 100644
+--- a/test/ui/widgets/playback/playback_tab_title_test.dart
++++ b/test/ui/widgets/playback/playback_tab_title_test.dart
+@@ -60,7 +60,7 @@ void main() {
+   testWidgets('the tab shows the app name while nothing plays', (tester) async {
+     await pumpApp(tester);
+ 
+-    expect(tabTitles.last, 'Moonfin');
++    expect(tabTitles.last, 'SOULFLIX');
+   });
+ 
+   testWidgets('the tab is named after the film that is playing', (
+@@ -69,7 +69,7 @@ void main() {
+     await pumpApp(tester);
+     await play(tester, {'Id': 'film', 'Name': 'Hamilton', 'Type': 'Movie'});
+ 
+-    expect(tabTitles.last, 'Hamilton - Moonfin');
++    expect(tabTitles.last, 'Hamilton - SOULFLIX');
+   });
+ 
+   testWidgets('an episode carries its series name', (tester) async {
+@@ -81,7 +81,7 @@ void main() {
+       'SeriesName': 'Severance',
+     });
+ 
+-    expect(tabTitles.last, 'Severance - Good News About Hell - Moonfin');
++    expect(tabTitles.last, 'Severance - Good News About Hell - SOULFLIX');
+   });
+ 
+   testWidgets('the app name comes back once playback stops', (tester) async {
+@@ -91,6 +91,6 @@ void main() {
+     manager.state.setPlaying(false);
+     await tester.pumpAndSettle();
+ 
+-    expect(tabTitles.last, 'Moonfin');
++    expect(tabTitles.last, 'SOULFLIX');
+   });
+ }
+diff --git a/test/util/silo_failure_message_test.dart b/test/util/silo_failure_message_test.dart
+index 7d70b6fcd2a099cafe7e27de6685346cc28d903b..a63a0dfe56bb03788b12b9f98876ded0a5757635 100644
+--- a/test/util/silo_failure_message_test.dart
++++ b/test/util/silo_failure_message_test.dart
+@@ -99,8 +99,8 @@ void main() {
+         expect(failure, isA<SiloUpdateRequired>());
+         expect(
+           failure!.message(l10n),
+-          'This Silo server needs a newer version of Moonfin. '
+-          'Update Moonfin to use it.',
++          'This Silo server needs a newer version of SOULFLIX. '
++          'Update SOULFLIX to use it.',
+         );
+       }
+     });
+@@ -123,7 +123,7 @@ void main() {
+ 
+     expect(
+       failure.message(l10n),
+-      'This Silo server is too old for this version of Moonfin. '
++      'This Silo server is too old for this version of SOULFLIX. '
+       'Update Silo to use it.',
+     );
+   });
 diff --git a/tvos/MoonfinTopShelf/Info.plist b/tvos/MoonfinTopShelf/Info.plist
 index 6d29b737e974ead08fcdf4980f984022e7b61155..d874302e3bc0444c283d409b429bbc7869e7f123 100644
 --- a/tvos/MoonfinTopShelf/Info.plist
