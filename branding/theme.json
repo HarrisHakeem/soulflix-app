@@ -1,0 +1,72 @@
+{
+  "_comment": "SOULFLIX theme. 'palette' holds the live SOULFLIX web theme values verbatim (server custom CSS --s-* variables, plus the logo red). 'tokens' maps Moonfin's ThemeSpec tokens to a palette name or a literal colour (#rrggbb or rgba(r,g,b,a)). scripts/make_defaults_patch.py turns this into packages/design/lib/src/theme/themes/soulflix_theme_spec.dart.",
+  "id": "soulflix",
+  "displayName": "SOULFLIX",
+  "description": "Dark glass with the SOULFLIX red.",
+  "isGlass": true,
+  "transparentNavbarSurface": true,
+  "palette": {
+    "bg": "#0a0a0c",
+    "glass": "rgba(38,38,44,.58)",
+    "glassHi": "rgba(255,255,255,.14)",
+    "line": "rgba(255,255,255,.09)",
+    "text": "#f5f5f7",
+    "dim": "rgba(235,235,245,.62)",
+    "accent": "#DE0506"
+  },
+  "radius": 14,
+  "tokens": {
+    "colors": {
+      "background": "bg",
+      "onBackground": "text",
+      "surface": "glass",
+      "onSurface": "text",
+      "surfaceVariant": "glassHi",
+      "scrim": "rgba(10,10,12,.6)",
+      "accent": "accent",
+      "onAccent": "#ffffff",
+      "buttonNormal": "glassHi",
+      "buttonFocused": "text",
+      "buttonDisabled": "line",
+      "buttonActive": "rgba(255,255,255,.24)",
+      "onButtonNormal": "text",
+      "onButtonFocused": "bg",
+      "onButtonDisabled": "dim",
+      "inputBackground": "glassHi",
+      "inputFocused": "rgba(255,255,255,.2)",
+      "inputBorder": "line",
+      "inputBorderFocused": "accent",
+      "rangeTrack": "glassHi",
+      "rangeProgress": "accent",
+      "rangeThumb": "text",
+      "seekbarBuffered": "dim",
+      "badgeBackground": "accent",
+      "onBadge": "#ffffff",
+      "badgeUnplayed": "accent",
+      "badgeWatched": "#30d158",
+      "recordingActive": "accent",
+      "recordingScheduled": "#ff9f0a"
+    },
+    "semantic": {
+      "statusAvailable": "#30d158",
+      "statusRequested": "#bf5af2",
+      "statusPending": "#ffd60a",
+      "statusDownloading": "#0a84ff",
+      "statusError": "accent",
+      "mediaTypeBadgeMovie": "#0a84ff",
+      "mediaTypeBadgeShow": "#bf5af2"
+    },
+    "borders": {
+      "cardBorder": {"color": "line", "width": 1},
+      "chipBorder": {"color": "glassHi", "width": 1},
+      "focusBorder": {"color": "text", "width": 2},
+      "navBorder": {"color": "line", "width": 1},
+      "chipBackground": "glassHi",
+      "chipRadius": 999,
+      "focusGlow": [
+        {"color": "rgba(255,255,255,.25)", "blurRadius": 12},
+        {"color": "rgba(222,5,6,.35)", "blurRadius": 22, "spreadRadius": 1}
+      ]
+    }
+  }
+}

@@ -1,0 +1,547 @@
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index 9a0a60570b94ebb535fab5ab404d664a596a142c..d66d671fbb35dcc99f553cb95ce84213ed0cf335 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -11720,11 +11720,11 @@
+   "@sinceYouWatched": {
+     "description": "Settings section header for the Since You Watched rows"
+   },
+-  "sinceYouWatchedRowTitle": "Since you watched",
++  "sinceYouWatchedRowTitle": "Because you watched",
+   "@sinceYouWatchedRowTitle": {
+     "description": "Home row title for a Since You Watched row before its source item is known"
+   },
+-  "sinceYouWatchedItemRowTitle": "Since you watched \"{title}\"",
++  "sinceYouWatchedItemRowTitle": "Because you watched {title}",
+   "@sinceYouWatchedItemRowTitle": {
+     "description": "Home row title for recommendations based on an item the user watched",
+     "placeholders": {
+diff --git a/lib/l10n/app_localizations.dart b/lib/l10n/app_localizations.dart
+index a19ddd7626c5297ae0c32d2863c7a18c91da013b..8e6f7545b4dd66a6594dd2f44da628a7b9148c11 100644
+--- a/lib/l10n/app_localizations.dart
++++ b/lib/l10n/app_localizations.dart
+@@ -22339,13 +22339,13 @@ abstract class AppLocalizations {
+   /// Home row title for a Since You Watched row before its source item is known
+   ///
+   /// In en, this message translates to:
+-  /// **'Since you watched'**
++  /// **'Because you watched'**
+   String get sinceYouWatchedRowTitle;
+ 
+   /// Home row title for recommendations based on an item the user watched
+   ///
+   /// In en, this message translates to:
+-  /// **'Since you watched \"{title}\"'**
++  /// **'Because you watched {title}'**
+   String sinceYouWatchedItemRowTitle(String title);
+ 
+   /// Name of one of the Since You Watched rows in the home sections list
+diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
+index d761846187cb00b874c272015a95d96e84f78074..ea4f8300521291a722212bbf6994e37af83ccc54 100644
+--- a/lib/l10n/app_localizations_en.dart
++++ b/lib/l10n/app_localizations_en.dart
+@@ -12647,11 +12647,11 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get sinceYouWatched => 'Since You Watched';
+ 
+   @override
+-  String get sinceYouWatchedRowTitle => 'Since you watched';
++  String get sinceYouWatchedRowTitle => 'Because you watched';
+ 
+   @override
+   String sinceYouWatchedItemRowTitle(String title) {
+-    return 'Since you watched \"$title\"';
++    return 'Because you watched $title';
+   }
+ 
+   @override
+diff --git a/lib/preference/home_section_config.dart b/lib/preference/home_section_config.dart
+index 2727a58558f74908e54491b17099559b392ef9b4..1992c7d80d85e719d8e92a99c0838ffa0e8cd8a0 100644
+--- a/lib/preference/home_section_config.dart
++++ b/lib/preference/home_section_config.dart
+@@ -234,12 +234,12 @@ class HomeSectionConfig {
+     ),
+     HomeSectionConfig(
+       type: HomeSectionType.favoriteMovies,
+-      enabled: false,
++      enabled: true,
+       order: 11,
+     ),
+     HomeSectionConfig(
+       type: HomeSectionType.favoriteSeries,
+-      enabled: false,
++      enabled: true,
+       order: 12,
+     ),
+     HomeSectionConfig(
+@@ -363,17 +363,17 @@ class HomeSectionConfig {
+     // next sync kept bringing it back.
+     HomeSectionConfig(
+       type: HomeSectionType.sinceYouWatched1,
+-      enabled: false,
++      enabled: true,
+       order: 40,
+     ),
+     HomeSectionConfig(
+       type: HomeSectionType.sinceYouWatched2,
+-      enabled: false,
++      enabled: true,
+       order: 41,
+     ),
+     HomeSectionConfig(
+       type: HomeSectionType.sinceYouWatched3,
+-      enabled: false,
++      enabled: true,
+       order: 42,
+     ),
+     HomeSectionConfig(
+diff --git a/lib/preference/preference_constants.dart b/lib/preference/preference_constants.dart
+index 430a7b0b387042fba8270cc3c47bd90f03aa25b5..045d13ee2269899f96f8e946b524bcc83e07b98b 100644
+--- a/lib/preference/preference_constants.dart
++++ b/lib/preference/preference_constants.dart
+@@ -378,6 +378,7 @@ enum VisualThemeId {
+   neonPulse,
+   glass,
+   eightbitHero,
++  soulflix,
+ }
+ 
+ /// Selectable structural style for the media detail screen.
+diff --git a/lib/preference/seerr_preferences.dart b/lib/preference/seerr_preferences.dart
+index 8833e062e7e9ae4b4edf408322eed1cca93cf365..be1207f8e7be4f8e7a8f6b92a5af9a5e4547e97f 100644
+--- a/lib/preference/seerr_preferences.dart
++++ b/lib/preference/seerr_preferences.dart
+@@ -25,7 +25,7 @@ class SeerrPreferences {
+         return 'seerr';
+     }
+ 
+-  bool get enabled => _store.getBool(_userKey('enabled')) ?? false;
++  bool get enabled => _store.getBool(_userKey('enabled')) ?? true;
+   Future<void> setEnabled(bool value) => _store.setBool(_userKey('enabled'), value);
+ 
+   String get serverUrl => _store.getString(_userKey('server_url')) ?? '';
+diff --git a/lib/preference/user_preferences.dart b/lib/preference/user_preferences.dart
+index 24dc45b592fb74be67f052b458779036f19c7e0d..f2a69b22bbe7f147391d2c88b9ad1960bd7dc668 100644
+--- a/lib/preference/user_preferences.dart
++++ b/lib/preference/user_preferences.dart
+@@ -1505,7 +1505,7 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final displayFavoritesRows = Preference(
+     key: 'pref_display_favorites_rows',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   static final displayCollectionsRows = Preference(
+@@ -1540,17 +1540,17 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final sinceYouWatched1Enabled = Preference(
+     key: 'since_you_watched_1_enabled',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   static final sinceYouWatched2Enabled = Preference(
+     key: 'since_you_watched_2_enabled',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   static final sinceYouWatched3Enabled = Preference(
+     key: 'since_you_watched_3_enabled',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   static final sinceYouWatched4Enabled = Preference(
+@@ -1583,7 +1583,7 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final sinceYouWatchedNumRows = EnumPreference(
+     key: 'pref_since_you_watched_num_rows',
+-    defaultValue: SinceYouWatchedNumRows.one,
++    defaultValue: SinceYouWatchedNumRows.three,
+     values: SinceYouWatchedNumRows.values,
+   );
+ 
+@@ -1829,9 +1829,7 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final visualTheme = EnumPreference(
+     key: 'app_theme_id',
+-    defaultValue: PlatformDetection.isApple || PlatformDetection.isAppleTV
+-        ? VisualThemeId.glass
+-        : VisualThemeId.moonfin,
++    defaultValue: VisualThemeId.soulflix,
+     values: VisualThemeId.values,
+   );
+ 
+@@ -1928,9 +1926,7 @@ class UserPreferences extends ChangeNotifier {
+   /// because it syncs to that server's profile.
+   static final detailScreenStyle = EnumPreference(
+     key: 'pref_detail_screen_style',
+-    defaultValue: PlatformDetection.useMobileUi
+-        ? DetailScreenStyle.modern
+-        : DetailScreenStyle.frost,
++    defaultValue: DetailScreenStyle.modern,
+     values: DetailScreenStyle.values,
+   );
+ 
+@@ -2223,7 +2219,7 @@ class UserPreferences extends ChangeNotifier {
+   /// means automatic, resolved from the nav button toggles.
+   static final bottomNavbarTabs = Preference(
+     key: 'pref_bottom_navbar_tabs',
+-    defaultValue: '',
++    defaultValue: 'search,discover',
+   );
+ 
+   static final shuffleContentType = Preference(
+@@ -4086,7 +4082,7 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final pluginSyncEnabled = Preference(
+     key: 'pref_plugin_sync_enabled',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   /// The settings profile this device pulls from and pushes to. Empty follows
+@@ -4392,7 +4388,7 @@ class UserPreferences extends ChangeNotifier {
+ 
+   static final seerrEnabled = Preference(
+     key: 'seerr_enabled',
+-    defaultValue: false,
++    defaultValue: true,
+   );
+ 
+   static final seerrBlockNsfw = Preference(
+diff --git a/lib/ui/screens/home/home_view_model.dart b/lib/ui/screens/home/home_view_model.dart
+index 77bd6e7411643f7f1e52aa531c4cadd9097d809f..3ca761191d8dcf1fc09b9692ee31e1abe8a71086 100644
+--- a/lib/ui/screens/home/home_view_model.dart
++++ b/lib/ui/screens/home/home_view_model.dart
+@@ -2621,7 +2621,12 @@ class HomeViewModel extends ChangeNotifier {
+     AppLocalizations l10n,
+   ) {
+     final filter = _favoriteFilterForSection(type);
+-    return 'Favorite ${filter.displayName}';
++    // SOULFLIX: the movie and series favourites are the "My List" rows.
++    return switch (type) {
++      HomeSectionType.favoriteMovies ||
++      HomeSectionType.favoriteSeries => 'My List · ${filter.displayName}',
++      _ => 'Favorite ${filter.displayName}',
++    };
+   }
+ 
+   Future<void> _loadResumeAndNextUpInBackground() {
+diff --git a/lib/ui/screens/settings/appearance_theme_screen.dart b/lib/ui/screens/settings/appearance_theme_screen.dart
+index d62f9f02908167ac7c6187d39a2ea422736845c1..72b974a8c05247255ec27fc54169523af69d878e 100644
+--- a/lib/ui/screens/settings/appearance_theme_screen.dart
++++ b/lib/ui/screens/settings/appearance_theme_screen.dart
+@@ -107,6 +107,7 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
+       ThemeRegistry.neonPulseId => l10n.themeNeonPulse,
+       ThemeRegistry.glassId => l10n.themeGlass,
+       ThemeRegistry.eightbitHeroId => l10n.theme8BitHero,
++      ThemeRegistry.soulflixId => 'SOULFLIX',
+       _ => spec.displayName,
+     };
+   }
+@@ -117,11 +118,13 @@ class _AppearanceThemeScreenState extends State<AppearanceThemeScreen> {
+       ThemeRegistry.neonPulseId => l10n.themeNeonPulseSubtitle,
+       ThemeRegistry.glassId => l10n.themeGlassSubtitle,
+       ThemeRegistry.eightbitHeroId => l10n.theme8BitHeroSubtitle,
++      ThemeRegistry.soulflixId => spec.description,
+       _ => spec.description,
+     };
+   }
+ 
+   static int _themeSortRank(String id) {
++    if (id == ThemeRegistry.soulflixId) return -1;
+     if (id == ThemeRegistry.moonfinId) return 0;
+     if (id == ThemeRegistry.neonPulseId) return 1;
+     if (id == ThemeRegistry.glassId) return 2;
+diff --git a/lib/ui/screens/settings/home_rows_image_type_screen.dart b/lib/ui/screens/settings/home_rows_image_type_screen.dart
+index 440022a1370aea2a1c831294195639355d1451b5..a3af4613ce9418e8771a50200814ad4ad9639900 100644
+--- a/lib/ui/screens/settings/home_rows_image_type_screen.dart
++++ b/lib/ui/screens/settings/home_rows_image_type_screen.dart
+@@ -80,10 +80,8 @@ class _HomeRowsImageTypeScreenState extends State<HomeRowsImageTypeScreen> {
+         HomeSectionType.audioArtists => l10n.artists,
+         HomeSectionType.audioAlbums => l10n.albums,
+         HomeSectionType.audioPlaylists => l10n.playlists,
+-        HomeSectionType.favoriteMovies =>
+-          'Favorite ${FavoriteTypeFilter.movie.displayName}',
+-        HomeSectionType.favoriteSeries =>
+-          'Favorite ${FavoriteTypeFilter.series.displayName}',
++        HomeSectionType.favoriteMovies => 'My List · Movies',
++        HomeSectionType.favoriteSeries => 'My List · Series',
+         HomeSectionType.favoriteEpisodes =>
+           'Favorite ${FavoriteTypeFilter.episode.displayName}',
+         HomeSectionType.favoritePeople =>
+diff --git a/lib/ui/screens/settings/home_sections_screen.dart b/lib/ui/screens/settings/home_sections_screen.dart
+index 7eb2638d586644932cc5faf399f749afc1f91321..9146384ab4b7c3d6f5af36769b4e8f0a5e8412f3 100644
+--- a/lib/ui/screens/settings/home_sections_screen.dart
++++ b/lib/ui/screens/settings/home_sections_screen.dart
+@@ -3344,10 +3344,8 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
+       HomeSectionType.audioArtists => l10n.artists,
+       HomeSectionType.audioAlbums => l10n.albums,
+       HomeSectionType.audioPlaylists => l10n.audioPlaylists,
+-      HomeSectionType.favoriteMovies =>
+-        'Favorite ${FavoriteTypeFilter.movie.displayName}',
+-      HomeSectionType.favoriteSeries =>
+-        'Favorite ${FavoriteTypeFilter.series.displayName}',
++      HomeSectionType.favoriteMovies => 'My List · Movies',
++      HomeSectionType.favoriteSeries => 'My List · Series',
+       HomeSectionType.favoriteEpisodes =>
+         'Favorite ${FavoriteTypeFilter.episode.displayName}',
+       HomeSectionType.favoritePeople =>
+diff --git a/lib/ui/screens/setup/setup_wizard_screen.dart b/lib/ui/screens/setup/setup_wizard_screen.dart
+index f398653650d80fc314b125585050fd064352015e..8be4bec602f7769dcae8b976f38705b5918a5339 100644
+--- a/lib/ui/screens/setup/setup_wizard_screen.dart
++++ b/lib/ui/screens/setup/setup_wizard_screen.dart
+@@ -623,13 +623,18 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
+       l10n.setupTourBulletMore,
+     ].join(' · ');
+     return [
+-      for (final theme in VisualThemeId.values)
++      // SOULFLIX first, then the rest in their usual order.
++      for (final theme in [
++        VisualThemeId.soulflix,
++        ...VisualThemeId.values.where((t) => t != VisualThemeId.soulflix),
++      ])
+         _SetupOption(
+           label: switch (theme) {
+             VisualThemeId.moonfin => l10n.themeMoonfin,
+             VisualThemeId.neonPulse => l10n.themeNeonPulse,
+             VisualThemeId.glass => l10n.themeGlass,
+             VisualThemeId.eightbitHero => l10n.theme8BitHero,
++            VisualThemeId.soulflix => 'SOULFLIX',
+           },
+           hint: '${l10n.setupTourMoreHeader}: $more',
+           selected: active == theme,
+diff --git a/lib/ui/theme/app_theme_controller.dart b/lib/ui/theme/app_theme_controller.dart
+index ae3e265fd88bd4d2f9a77803cbffceccf2201384..6de75b4e351b599d70995440f16793beeae0ddb8 100644
+--- a/lib/ui/theme/app_theme_controller.dart
++++ b/lib/ui/theme/app_theme_controller.dart
+@@ -37,6 +37,7 @@ class AppThemeController extends ChangeNotifier {
+       VisualThemeId.neonPulse => ThemeRegistry.neonPulseId,
+       VisualThemeId.glass => ThemeRegistry.glassId,
+       VisualThemeId.eightbitHero => ThemeRegistry.eightbitHeroId,
++      VisualThemeId.soulflix => ThemeRegistry.soulflixId,
+     };
+   }
+ 
+@@ -46,6 +47,7 @@ class AppThemeController extends ChangeNotifier {
+       ThemeRegistry.neonPulseId => VisualThemeId.neonPulse,
+       ThemeRegistry.glassId => VisualThemeId.glass,
+       ThemeRegistry.eightbitHeroId => VisualThemeId.eightbitHero,
++      ThemeRegistry.soulflixId => VisualThemeId.soulflix,
+       _ => null,
+     };
+   }
+@@ -56,6 +58,7 @@ class AppThemeController extends ChangeNotifier {
+       VisualThemeId.neonPulse => AppTheme.neonPulseMagenta,
+       VisualThemeId.glass => AppTheme.white,
+       VisualThemeId.eightbitHero => AppTheme.eightBitGold,
++      VisualThemeId.soulflix => AppTheme.white,
+     };
+   }
+ 
+@@ -122,7 +125,7 @@ class AppThemeController extends ChangeNotifier {
+       return;
+     }
+     if (!ThemeRegistry.availableThemes.containsKey(themeId)) {
+-      await applyThemeSelection(prefs, VisualThemeId.moonfin);
++      await applyThemeSelection(prefs, VisualThemeId.soulflix);
+       return;
+     }
+     await applyCustomTheme(prefs, themeId);
+diff --git a/packages/design/lib/src/theme/theme_registry.dart b/packages/design/lib/src/theme/theme_registry.dart
+index 0b4b671c11bf1656bfef81147d12b2eb774c7ed5..a3fa1d0937a32bfa744aeb984682d86381165749 100644
+--- a/packages/design/lib/src/theme/theme_registry.dart
++++ b/packages/design/lib/src/theme/theme_registry.dart
+@@ -5,6 +5,7 @@ import 'themes/moonfin_theme_spec.dart';
+ import 'themes/neon_pulse_theme_spec.dart';
+ import 'themes/glass_theme_spec.dart';
+ import 'themes/eightbit_hero_theme_spec.dart';
++import 'themes/soulflix_theme_spec.dart';
+ 
+ class ThemeRegistry {
+   const ThemeRegistry._();
+@@ -13,6 +14,7 @@ class ThemeRegistry {
+   static const String neonPulseId = 'neon_pulse';
+   static const String glassId = 'glass';
+   static const String eightbitHeroId = '8bit_hero';
++  static const String soulflixId = 'soulflix';
+ 
+   /// IDs that are bundled with the app and cannot be removed.
+   static const Set<String> builtInIds = {
+@@ -20,6 +22,7 @@ class ThemeRegistry {
+     neonPulseId,
+     glassId,
+     eightbitHeroId,
++    soulflixId,
+   };
+ 
+   static const Map<String, ThemeSpec> _builtIns = {
+@@ -27,6 +30,7 @@ class ThemeRegistry {
+     neonPulseId: neonPulseThemeSpec,
+     glassId: glassThemeSpec,
+     eightbitHeroId: eightbitHeroThemeSpec,
++    soulflixId: soulflixThemeSpec,
+   };
+ 
+   static final Map<String, ThemeSpec> _custom = {};
+diff --git a/packages/design/lib/src/theme/themes/soulflix_theme_spec.dart b/packages/design/lib/src/theme/themes/soulflix_theme_spec.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..cce90164b954c3f47be04060d6c9231a706638b6
+--- /dev/null
++++ b/packages/design/lib/src/theme/themes/soulflix_theme_spec.dart
+@@ -0,0 +1,66 @@
++// GENERATED by scripts/make_defaults_patch.py from branding/theme.json.
++// Edit theme.json and regenerate; do not edit by hand.
++import 'package:flutter/material.dart';
++
++import '../theme_spec.dart';
++
++const soulflixThemeSpec = ThemeSpec(
++  id: 'soulflix',
++  displayName: 'SOULFLIX',
++  description: 'Dark glass with the SOULFLIX red.',
++  isGlass: true,
++  transparentNavbarSurface: true,
++  semantic: ThemeSemanticTokens(
++    statusAvailable: Color(0xFF30D158),
++    statusRequested: Color(0xFFBF5AF2),
++    statusPending: Color(0xFFFFD60A),
++    statusDownloading: Color(0xFF0A84FF),
++    statusError: Color(0xFFDE0506),
++    mediaTypeBadgeMovie: Color(0xFF0A84FF),
++    mediaTypeBadgeShow: Color(0xFFBF5AF2),
++  ),
++  colors: ThemeColorTokens(
++    background: Color(0xFF0A0A0C),
++    onBackground: Color(0xFFF5F5F7),
++    surface: Color(0x9426262C),
++    onSurface: Color(0xFFF5F5F7),
++    surfaceVariant: Color(0x24FFFFFF),
++    scrim: Color(0x990A0A0C),
++    accent: Color(0xFFDE0506),
++    onAccent: Color(0xFFFFFFFF),
++    buttonNormal: Color(0x24FFFFFF),
++    buttonFocused: Color(0xFFF5F5F7),
++    buttonDisabled: Color(0x17FFFFFF),
++    buttonActive: Color(0x3DFFFFFF),
++    onButtonNormal: Color(0xFFF5F5F7),
++    onButtonFocused: Color(0xFF0A0A0C),
++    onButtonDisabled: Color(0x9EEBEBF5),
++    inputBackground: Color(0x24FFFFFF),
++    inputFocused: Color(0x33FFFFFF),
++    inputBorder: Color(0x17FFFFFF),
++    inputBorderFocused: Color(0xFFDE0506),
++    rangeTrack: Color(0x24FFFFFF),
++    rangeProgress: Color(0xFFDE0506),
++    rangeThumb: Color(0xFFF5F5F7),
++    seekbarBuffered: Color(0x9EEBEBF5),
++    badgeBackground: Color(0xFFDE0506),
++    onBadge: Color(0xFFFFFFFF),
++    badgeUnplayed: Color(0xFFDE0506),
++    badgeWatched: Color(0xFF30D158),
++    recordingActive: Color(0xFFDE0506),
++    recordingScheduled: Color(0xFFFF9F0A),
++  ),
++  borders: ThemeBorderTokens(
++    cardBorder: BorderSide(color: Color(0x17FFFFFF), width: 1),
++    chipBorder: BorderSide(color: Color(0x24FFFFFF), width: 1),
++    focusBorder: BorderSide(color: Color(0xFFF5F5F7), width: 2),
++    navBorder: BorderSide(color: Color(0x17FFFFFF), width: 1),
++    cardRadius: BorderRadius.all(Radius.circular(14)),
++    chipRadius: BorderRadius.all(Radius.circular(999)),
++    chipBackground: Color(0x24FFFFFF),
++    focusGlow: [
++      BoxShadow(color: Color(0x40FFFFFF), blurRadius: 12),
++      BoxShadow(color: Color(0x59DE0506), blurRadius: 22, spreadRadius: 1),
++    ],
++  ),
++);
+diff --git a/test/data/services/plugin_sync_home_rows_test.dart b/test/data/services/plugin_sync_home_rows_test.dart
+index b61e6eb3514516e9b945935d771cdb4b302a42a7..6a96e3de8c8eab0640e2c5b4671825efc1c140e5 100644
+--- a/test/data/services/plugin_sync_home_rows_test.dart
++++ b/test/data/services/plugin_sync_home_rows_test.dart
+@@ -80,6 +80,19 @@ void main() {
+     final store = PreferenceStore();
+     await store.init();
+     prefs = UserPreferences(store);
++    // These tests start from Moonfin's one Since You Watched row; SOULFLIX
++    // ships three.
++    await prefs.set(
++      UserPreferences.sinceYouWatchedNumRows,
++      SinceYouWatchedNumRows.one,
++    );
++    for (final pref in [
++      UserPreferences.sinceYouWatched1Enabled,
++      UserPreferences.sinceYouWatched2Enabled,
++      UserPreferences.sinceYouWatched3Enabled,
++    ]) {
++      await prefs.set(pref, false);
++    }
+ 
+     final session = _MockSessionRepository();
+     when(() => session.activeUserId).thenReturn('user1');
+diff --git a/test/preference/bottom_nav_tabs_test.dart b/test/preference/bottom_nav_tabs_test.dart
+index 125c3dc752264b8adc0d15ca8855348b82031251..f4c177b08d86b0d05ab2c9f429041d65f1409631 100644
+--- a/test/preference/bottom_nav_tabs_test.dart
++++ b/test/preference/bottom_nav_tabs_test.dart
+@@ -158,10 +158,10 @@ void main() {
+         prefs,
+         seerrAvailable: false,
+       );
++      // SOULFLIX pins Search and Discover by default; Discover needs Seerr,
++      // which this account doesn't have, so only Search is left.
+       expect(gates.resolvePins(prefs.get(UserPreferences.bottomNavbarTabs)), [
+         BottomNavTab.search,
+-        BottomNavTab.libraries,
+-        BottomNavTab.genres,
+       ]);
+ 
+       // Other constructor steps seed their own keys, so only the navbar's
+diff --git a/test/ui/setup_wizard_screen_test.dart b/test/ui/setup_wizard_screen_test.dart
+index c7caebbee45b60d37d1ddfe942f5756948f2a04d..c823bebb8501e7e97eda8b0606f7cd25e269eede 100644
+--- a/test/ui/setup_wizard_screen_test.dart
++++ b/test/ui/setup_wizard_screen_test.dart
+@@ -282,7 +282,7 @@ void main() {
+       await toLastStep(tester);
+ 
+       // Down the themes, past the playback languages, onto the Moonbase row.
+-      for (var i = 0; i < 5; i++) {
++      for (var i = 0; i < 8; i++) {
+         await press(tester, LogicalKeyboardKey.arrowDown);
+       }
+       await press(tester, LogicalKeyboardKey.enter);
+diff --git a/test/ui/util/home_row_title_localizer_test.dart b/test/ui/util/home_row_title_localizer_test.dart
+index 7533c3afce09204f3b742b731c701eaab18730ce..cb1730c5ce4c0dbffd160bde6ce32ac359498045 100644
+--- a/test/ui/util/home_row_title_localizer_test.dart
++++ b/test/ui/util/home_row_title_localizer_test.dart
+@@ -81,12 +81,12 @@ void main() {
+       expect(titleOf('Since you watched'), 'Parce que vous avez regardé');
+     });
+ 
+-    test('reads the same in English as before', () {
++    test('reads "Because you watched" in English (SOULFLIX)', () {
+       expect(
+         titleOf('Since you watched "Dune"', english: true),
+-        'Since you watched "Dune"',
++        'Because you watched Dune',
+       );
+-      expect(titleOf('Since you watched', english: true), 'Since you watched');
++      expect(titleOf('Since you watched', english: true), 'Because you watched');
+     });
+   });
+ }
+diff --git a/test/ui/widgets/bottom_nav/bottom_nav_fakes.dart b/test/ui/widgets/bottom_nav/bottom_nav_fakes.dart
+index 31b9e89010522ba40487ff45d7e2afa3512e5d30..da13078790a95b3764086a2b731566becc4c4ca5 100644
+--- a/test/ui/widgets/bottom_nav/bottom_nav_fakes.dart
++++ b/test/ui/widgets/bottom_nav/bottom_nav_fakes.dart
+@@ -111,6 +111,8 @@ Future<({UserPreferences prefs, FakePlaybackManager playback})>
+   ThemeRegistry.setActiveById(ThemeRegistry.moonfinId);
+   await prefs.set(UserPreferences.navbarPosition, NavbarPosition.bottom);
+   await prefs.set(UserPreferences.bottomNavbarStyle, style);
++  // These tests cover Moonfin's automatic pins; SOULFLIX's default pins them.
++  await prefs.set(UserPreferences.bottomNavbarTabs, '');
+   return (prefs: prefs, playback: playback);
+ }
+ 
