@@ -13,7 +13,28 @@ run() {
   "$@"
 }
 
+# Python for scripts/: a local .venv, refreshed when requirements-dev.txt changes.
+setup_python() {
+  if [ ! -x .venv/bin/python3 ]; then
+    run python3 -m venv .venv || return 1
+  fi
+  # shellcheck disable=SC1091
+  . .venv/bin/activate || return 1
+  local stamp=.venv/.requirements-dev.sha
+  local want
+  want=$(shasum -a 256 requirements-dev.txt 2>/dev/null || sha256sum requirements-dev.txt)
+  if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$want" ]; then
+    run pip install -q -r requirements-dev.txt || return 1
+    echo "$want" > "$stamp"
+  fi
+}
+
 main() {
+  # Homebrew's flutter (and friends) when this runs outside a login shell.
+  if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+  setup_python || return 1
   if [ ! -f branding/private.env ]; then
     echo "branding/private.env is missing: copy branding/private.env.example and set SOULFLIX_SERVER_URL"
     return 1
