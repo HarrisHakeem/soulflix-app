@@ -91,9 +91,12 @@ def _copy_assets(branding: Path, out: Path) -> None:
     leaving the new asset somewhere nothing reads it.
     """
     asset_map = branding / "assets-map.yaml"
-    if not asset_map.is_file():
-        return
     gen = branding / "assets" / "generated"
+    if not asset_map.is_file():
+        if gen.is_dir():
+            raise BrandingError(
+                f"{gen} exists but {asset_map} is missing, so no generated asset would be copied")
+        return
     for src_rel, dest_rel in _load_asset_map(asset_map):
         src = gen / src_rel
         if not src.exists():
@@ -101,6 +104,8 @@ def _copy_assets(branding: Path, out: Path) -> None:
         if src.is_dir():
             pairs = [(f, Path(dest_rel) / f.relative_to(src), f"{src_rel}/{f.relative_to(src).as_posix()}")
                      for f in sorted(src.rglob("*")) if f.is_file()]
+            if not pairs:
+                raise BrandingError(f"asset folder '{src_rel}' (for {dest_rel}) has no files")
         else:
             pairs = [(src, Path(dest_rel), src_rel)]
         for f, dest, label in pairs:

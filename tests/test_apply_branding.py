@@ -234,3 +234,21 @@ def test_cli_exits_1_when_asset_target_missing(layout, capsys):
     ])
     assert code == 1
     assert "android/app/icon.png" in capsys.readouterr().err
+
+
+def test_generated_assets_without_assets_map_raises(layout):
+    gen = layout["branding"] / "assets" / "generated"
+    gen.mkdir(parents=True)
+    (gen / "icon.png").write_bytes(b"X")
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    assert "assets-map.yaml" in str(exc.value)
+
+
+def test_directory_asset_with_no_files_raises(layout):
+    gen = _asset_layout(layout, "- from: empty\n  to: lib/ui\n")
+    (gen / "empty" / "nested").mkdir(parents=True)
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    msg = str(exc.value)
+    assert "empty" in msg and "no files" in msg
