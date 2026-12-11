@@ -2,6 +2,12 @@
 # Build the branded tree and run the Flutter test suite (on Soul's Mac).
 # Everything is also written to build-logs/test-latest.log.
 #   scripts/test.sh
+#
+# Baseline mode: run the given tests against unpatched upstream (no branding),
+# to tell our regressions from upstream's own failures. Paths are relative to
+# upstream/, e.g. test/l10n/silo_strings_test.dart. Logs to
+# build-logs/baseline-latest.log.
+#   scripts/test.sh --baseline FILE...
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
@@ -29,6 +35,25 @@ setup_python() {
   fi
 }
 
+use_homebrew() {
+  if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
+}
+
+baseline() {
+  use_homebrew
+  if [ "$#" -eq 0 ]; then
+    echo "usage: scripts/test.sh --baseline FILE...  (paths relative to upstream/)"
+    return 2
+  fi
+  local rc=0
+  (cd upstream && run flutter pub get && run flutter test "$@") || rc=1
+  # pub get may rewrite upstream's tracked pubspec.lock; keep the submodule clean.
+  git -C upstream checkout -- pubspec.lock 2>/dev/null || true
+  return "$rc"
+}
+
 main() {
   # Homebrew's flutter (and friends) when this runs outside a login shell.
   if [ -x /opt/homebrew/bin/brew ]; then
@@ -43,7 +68,13 @@ main() {
   (cd build && run flutter pub get && run flutter test) || return 1
 }
 
-main 2>&1 | tee "$LOG"
+if [ "${1:-}" = "--baseline" ]; then
+  shift
+  LOG=build-logs/baseline-latest.log
+  baseline "$@" 2>&1 | tee "$LOG"
+else
+  main 2>&1 | tee "$LOG"
+fi
 status=${PIPESTATUS[0]}
 if [ "$status" -eq 0 ]; then
   echo "PASS (log: $LOG)" | tee -a "$LOG"

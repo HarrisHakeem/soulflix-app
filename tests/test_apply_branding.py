@@ -252,3 +252,14 @@ def test_directory_asset_with_no_files_raises(layout):
         run(layout)
     msg = str(exc.value)
     assert "empty" in msg and "no files" in msg
+
+
+def test_upstream_dart_tool_is_not_copied(layout, tmp_path):
+    """`scripts/test.sh --baseline` runs pub get inside upstream/; its cache must not leak into build/."""
+    up = tmp_path / "up"
+    shutil.copytree(FIXTURE, up)
+    (up / ".dart_tool").mkdir()
+    (up / ".dart_tool" / "package_config.json").write_text("{}")
+    apply_branding(up, layout["out"], layout["branding"], layout["env"], map_file=MINI_MAP)
+    assert not (layout["out"] / ".dart_tool").exists()
+    assert (layout["out"] / "lib/main.dart").exists()

@@ -144,11 +144,12 @@ def apply_branding(
         raise BrandingError(f"upstream directory not found: {upstream}")
     _check_out_is_safe(out, upstream, branding)
 
-    # 1. Fresh copy, without git metadata (upstream/.git is a submodule gitlink file).
+    # 1. Fresh copy, without git metadata (upstream/.git is a submodule gitlink file)
+    #    or a .dart_tool cache left by `scripts/test.sh --baseline`.
     if out.exists() or out.is_symlink():
         shutil.rmtree(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(upstream, out, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+    shutil.copytree(upstream, out, symlinks=True, ignore=shutil.ignore_patterns(".git", ".dart_tool"))
 
     # 2. Every mapped path must exist.
     for name, rel in mapping.items():
