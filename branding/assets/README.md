@@ -16,7 +16,7 @@ committed files; they do not need Pillow.
 
 ## Files
 - `logo-wordmark.png` - the logo with its background made transparent (alpha from each pixel's distance to white) and trimmed to a small margin.
-- `icon-S.svg` - the app icon as SVG: the dark square plus the wordmark's own "S", cropped out of the logo (embedded as PNG so the letterform is exact).
+- `icon-S.svg` - the app icon as a true vector SVG: the dark square plus the wordmark's own "S", traced from the logo (potrace via the `potracer` package) and filled with the logo's top-to-bottom red gradient (#ED0607 to #D00405).
 - `preview/icon-preview.png` - review sheet: iOS icon (square and rounded), Android adaptive icon (circle mask), small icon, Android TV banner, tvOS Top Shelf and tvOS icon.
 - `generated/` - every platform file, using upstream's own folder and file names. `branding/assets-map.yaml` says where each folder is copied; `scripts/apply_branding.py` does the copying.
 
@@ -33,3 +33,5 @@ committed files; they do not need Pillow.
 | `android/res/drawable-nodpi/moonfin_tv_banner.png` | 320x180 | Android TV launcher banner (file name kept so the manifest needs no change) |
 | `flutter/images/logo_and_text.png` | wordmark | In-app logo: startup, sign-in, server screens, About, screensaver |
 | `flutter/images/splash.png` | 1920x1080 | Launch splash image |
+| `flutter/icons/moonfin_logo.svg` | vector, 1024 viewBox | Replaces the Moonfin logo SVG: playback loading spinner (default "Logo" animation) and admin shell. File name kept so no Dart change is needed. |
+| `android/res/drawable/ic_notification.xml` | vector, 24dp | Android notification small icon (white S) |

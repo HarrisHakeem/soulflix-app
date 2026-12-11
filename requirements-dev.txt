@@ -1,0 +1,7 @@
+# Python tools for scripts/ and tests/ (pip install --user -r requirements-dev.txt)
+pyyaml
+pillow
+numpy
+potracer   # pure-Python potrace, used by make_assets.py to trace the S
+pytest
+cairosvg   # optional: lets tests render the SVGs (needs the Cairo library)

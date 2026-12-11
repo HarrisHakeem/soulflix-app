@@ -4,7 +4,9 @@
 The only input is the red "SOULFLIX" wordmark (branding/logo-source.png). The
 app icon is the wordmark's own first letter, the "S", cropped out and centred
 on the SOULFLIX near-black background, so it matches the logo's letterform
-exactly. Pillow only (no Cairo), so it runs anywhere Python does.
+exactly. The S is also traced into a real vector path (potracer, pure
+Python) for the in-app SVG logo and the Android notification icon. No Cairo
+needed (pip install --user -r requirements-dev.txt).
 
     python3 scripts/make_assets.py          # writes branding/assets/...
 
@@ -16,8 +18,6 @@ in the branded tree.
 from __future__ import annotations
 
 import argparse
-import base64
-import io
 import json
 from pathlib import Path
 
@@ -145,21 +145,118 @@ def _save(img: Image.Image, path: Path) -> Path:
     return path
 
 
-def icon_svg(s_letter: Image.Image, size: int = 1024, height_frac: float = 0.70) -> str:
-    """SVG of the icon: dark square + the cropped S (embedded PNG, exact letterform)."""
-    m = _fit(s_letter, size, size * height_frac)
-    buf = io.BytesIO()
-    m.save(buf, format="PNG", optimize=True)
-    b64 = base64.b64encode(buf.getvalue()).decode()
-    x, y = (size - m.width) // 2, (size - m.height) // 2
+_TRACE_UPSCALE = 4
+_TRACE_PAD = 8
+
+
+def trace_letter(letter: Image.Image) -> list[list[tuple]]:
+    """Trace the letter's alpha into closed outlines, in the letter's pixel coordinates.
+
+    Uses potracer (pure-Python potrace). Returns one list per outline of
+    segments: ("M", p) / ("L", p) / ("C", c1, c2, p), with points as (x, y).
+    """
+    import numpy as np
+    import potrace  # pip install potracer
+
+    k, pad = _TRACE_UPSCALE, _TRACE_PAD
+    a = letter.getchannel("A").resize((letter.width * k, letter.height * k), Image.BICUBIC)
+    solid = np.pad(np.array(a) > 127, pad)
+    # potracer traces the False ("dark") pixels, so pass the inverse.
+    traced = potrace.Bitmap(~solid).trace(turdsize=10, alphamax=1.0, opticurve=True,
+                                          opttolerance=0.2)
+
+    def pt(p) -> tuple[float, float]:
+        return ((p.x - pad) / k, (p.y - pad) / k)
+
+    outlines = []
+    for curve in traced.curves:
+        segs: list[tuple] = [("M", pt(curve.start_point))]
+        for seg in curve.segments:
+            if seg.is_corner:
+                segs += [("L", pt(seg.c)), ("L", pt(seg.end_point))]
+            else:
+                segs.append(("C", pt(seg.c1), pt(seg.c2), pt(seg.end_point)))
+        outlines.append(segs)
+    if not outlines:
+        raise ValueError("nothing to trace")
+    return outlines
+
+
+def path_d(outlines: list[list[tuple]], scale: float, dx: float, dy: float,
+           digits: int = 2) -> str:
+    """SVG / Android pathData string for the outlines, scaled then shifted."""
+    def f(p) -> str:
+        x, y = p[0] * scale + dx, p[1] * scale + dy
+        return f"{round(x, digits):g},{round(y, digits):g}"
+
+    parts = []
+    for segs in outlines:
+        for op, *pts in segs:
+            parts.append(op + " ".join(f(p) for p in pts))
+        parts.append("Z")
+    return "".join(parts)
+
+
+def _placement(letter: Image.Image, box_w: float, box_h: float, frac_h: float) -> tuple[float, float, float]:
+    """Scale and offset that centre the letter in a box at frac_h of its height."""
+    scale = box_h * frac_h / letter.height
+    return scale, (box_w - letter.width * scale) / 2, (box_h - letter.height * scale) / 2
+
+
+def _red_gradient(letter: Image.Image) -> tuple[str, str]:
+    """Top and bottom red of the letter (the logo has a slight vertical gradient)."""
+    px = pixels(letter)
+    w = letter.width
+    solid = [(i // w, p[:3]) for i, p in enumerate(px) if p[3] == 255]
+    ys = [y for y, _ in solid]
+    lo, hi = min(ys), max(ys)
+    band = (hi - lo) // 12
+
+    def med(cols):
+        return "#%02X%02X%02X" % tuple(sorted(c[i] for c in cols)[len(cols) // 2] for i in range(3))
+
+    return (med([c for y, c in solid if y <= lo + band]),
+            med([c for y, c in solid if y >= hi - band]))
+
+
+def s_svg(letter: Image.Image, outlines, size: int = 1024, frac_h: float = 0.8,
+          background: str | None = None) -> str:
+    """The S as a real vector SVG (gradient fill), optionally on a solid square."""
+    scale, dx, dy = _placement(letter, size, size, frac_h)
+    top, bottom = _red_gradient(letter)
+    y0, y1 = dy, dy + letter.height * scale
+    bg = f'  <rect width="{size}" height="{size}" fill="{background}"/>\n' if background else ""
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}" '
-        f'width="{size}" height="{size}">\n'
-        f'  <rect width="{size}" height="{size}" fill="{BG_HEX}"/>\n'
-        f'  <!-- The "S" cropped from branding/logo-source.png by scripts/make_assets.py -->\n'
-        f'  <image x="{x}" y="{y}" width="{m.width}" height="{m.height}" '
-        f'href="data:image/png;base64,{b64}"/>\n'
-        f'</svg>\n'
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 {size} {size}">\n'
+        '  <!-- SOULFLIX "S", traced from branding/logo-source.png by scripts/make_assets.py -->\n'
+        '  <defs>\n'
+        f'    <linearGradient id="soulflixRed" gradientUnits="userSpaceOnUse" x1="0" y1="{y0:.1f}" x2="0" y2="{y1:.1f}">\n'
+        f'      <stop offset="0" style="stop-color:{top}"/>\n'
+        f'      <stop offset="1" style="stop-color:{bottom}"/>\n'
+        '    </linearGradient>\n'
+        '  </defs>\n'
+        f'{bg}'
+        f'  <path style="fill:url(#soulflixRed);" fill-rule="nonzero" d="{path_d(outlines, scale, dx, dy)}"/>\n'
+        '</svg>\n'
+    )
+
+
+def s_android_vector(letter: Image.Image, outlines, dp: int = 24, frac_h: float = 0.84) -> str:
+    """White S as an Android vector drawable (notification small icon)."""
+    scale, dx, dy = _placement(letter, dp, dp, frac_h)
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<!-- SOULFLIX "S", traced from branding/logo-source.png by scripts/make_assets.py -->\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        f'    android:width="{dp}dp"\n'
+        f'    android:height="{dp}dp"\n'
+        f'    android:viewportWidth="{dp}"\n'
+        f'    android:viewportHeight="{dp}">\n'
+        '  <path\n'
+        '      android:fillColor="@android:color/white"\n'
+        f'      android:pathData="{path_d(outlines, scale, dx, dy, digits=3)}"/>\n'
+        '</vector>\n'
     )
 
 
@@ -170,9 +267,17 @@ def make_assets(src: Path, out: Path) -> dict[str, Path]:
     res: dict[str, Path] = {}
 
     res["logo_wordmark"] = _save(wordmark, out / "logo-wordmark.png")
+    outlines = trace_letter(s)
     svg = out / "icon-S.svg"
-    svg.write_text(icon_svg(s))
+    svg.write_text(s_svg(s, outlines, frac_h=0.70, background=BG_HEX))
     res["icon_svg"] = svg
+    # In-app vector logo (playback loading spinner, admin shell) and notification icon.
+    (out / "flutter/icons").mkdir(parents=True, exist_ok=True)
+    res["flutter_logo_svg"] = out / "flutter/icons/moonfin_logo.svg"
+    res["flutter_logo_svg"].write_text(s_svg(s, outlines, frac_h=0.80))
+    (out / "android/res/drawable").mkdir(parents=True, exist_ok=True)
+    res["android_notification_icon"] = out / "android/res/drawable/ic_notification.xml"
+    res["android_notification_icon"].write_text(s_android_vector(s, outlines))
 
     # iOS app icon: opaque, S at ~70% of the height.
     base = _compose((1024, 1024), s, 0.80, 0.70, BG)

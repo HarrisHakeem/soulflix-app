@@ -15,9 +15,13 @@
 # tvOS layered icons (Front = S, Back = dark) and Top Shelf images.
 - from: tvos/AppIcon.brandassets
   to: tvos/Runner/Assets.xcassets/AppIcon.brandassets
-# Android launcher icons (mipmap-*) and the Android TV banner (drawable-nodpi).
+# Android launcher icons (mipmap-*), the Android TV banner (drawable-nodpi) and
+# the notification icon (drawable/ic_notification.xml, a vector S).
 - from: android/res
   to: android/app/src/main/res
 # In-app logo (startup, sign-in, About, screensaver) and the splash image.
 - from: flutter/images
   to: assets/images
+# Vector S replacing the Moonfin logo SVG (playback loading spinner, admin shell).
+- from: flutter/icons
+  to: assets/icons

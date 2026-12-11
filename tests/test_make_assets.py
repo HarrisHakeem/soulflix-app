@@ -145,3 +145,28 @@ def test_generated_assets_replace_existing_upstream_files():
             covered.add(f)
     all_files = {f for f in gen.rglob("*") if f.is_file()}
     assert all_files == covered, sorted(str(f.relative_to(gen)) for f in all_files - covered)
+
+
+def test_vector_s_files_are_real_paths(outputs):
+    for key in ("icon_svg", "flutter_logo_svg", "android_notification_icon"):
+        text = outputs[key].read_text()
+        assert "<image" not in text and "base64" not in text, key
+        assert "Moonfin" not in text and "moonfin" not in text.split("-->")[-1], key
+        d = text.split('d="')[-1] if key != "android_notification_icon" else text.split('pathData="')[-1]
+        assert d.startswith("M") and d.count("Z") >= 1 and len(d) > 200, key
+    assert "@android:color/white" in outputs["android_notification_icon"].read_text()
+    assert 'viewBox="0 0 1024 1024"' in outputs["flutter_logo_svg"].read_text()
+
+
+def test_vector_s_matches_raster_s(outputs):
+    """The traced S lines up with the raster icon's S (IoU > 0.97)."""
+    cairosvg = pytest.importorskip("cairosvg")
+    import io
+
+    import numpy as np
+
+    ras = Image.open(outputs["ios_icon_1024"]).convert("RGB").resize((512, 512))
+    vec = Image.open(io.BytesIO(cairosvg.svg2png(
+        url=str(outputs["icon_svg"]), output_width=512, output_height=512))).convert("RGB")
+    a, b = np.array(ras)[..., 0] > 120, np.array(vec)[..., 0] > 120
+    assert (a & b).sum() / (a | b).sum() > 0.97
