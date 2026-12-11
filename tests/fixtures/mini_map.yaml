@@ -1,0 +1,9 @@
+# Test-only map pointing at tests/fixtures/mini_upstream.
+# Plist with the app name.
+ios_info_plist: ios/Runner/Info.plist
+# Dart entry point.
+app_entry: lib/main.dart
+# Home screen.
+home_screen: lib/ui/screens/home/home_screen.dart
+# Preference defaults.
+default_settings: lib/preference/user_preferences.dart

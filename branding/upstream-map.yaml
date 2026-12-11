@@ -1,0 +1,76 @@
+# Logical name -> path inside upstream Moonfin-Core (tag 3.1.1), relative to
+# the upstream root. Patches in branding/patches/ and scripts/apply_branding.py
+# refer to these names; apply_branding.py fails if any path is missing.
+# See docs/upstream-map-notes.md for how the targets are laid out.
+
+# --- Required logical names ---------------------------------------------------
+# iOS app Info.plist; CFBundleDisplayName = $(MOONFIN_BUNDLE_DISPLAY_NAME), CFBundleName literal "Moonfin".
+ios_info_plist: ios/Runner/Info.plist
+# tvOS app Info.plist (separate Xcode project); CFBundleDisplayName/CFBundleName are literals "Moonfin"/"moonfin".
+tvos_info_plist: tvos/Runner/Info.plist
+# Android app module build; namespace/applicationId org.moonfin.androidtv, flavors mobile + mobile-beta, baseAppName "Moonfin" -> manifest ${appName}.
+android_gradle: android/app/build.gradle.kts
+# Android TV launcher banner (referenced as @drawable/moonfin_tv_banner in the main manifest).
+android_tv_banner: android/app/src/main/res/drawable-nodpi/moonfin_tv_banner.png
+# All UserPreferences keys and their defaultValue (home rows, bottomNavbarTabs, media bar, theme...).
+default_settings: lib/preference/user_preferences.dart
+# Saved-server picker shown at startup (lists known servers, add-server entry).
+server_select_screen: lib/ui/screens/auth/server_select_screen.dart
+# Username/password (and Quick Connect) sign-in screen for a chosen server.
+login_screen: lib/ui/screens/auth/login_screen.dart
+# Main home screen widget (media bar + home rows).
+home_screen: lib/ui/screens/home/home_screen.dart
+# Settings > About: version, GitHub/issues/Discord links, "Support Moonfin".
+about_screen: lib/ui/screens/settings/panel/about_category_screen.dart
+# Dart entry point; main() ends with runApp(const MoonfinApp()).
+app_entry: lib/main.dart
+
+# --- Extra paths for later tasks ----------------------------------------------
+# Root MaterialApp widget (MoonfinApp), router and global theme wiring.
+app_root: lib/app.dart
+# iOS bundle id, display name and dev team: MOONFIN_BUNDLE_IDENTIFIER / MOONFIN_BUNDLE_DISPLAY_NAME / MOONFIN_DEVELOPMENT_TEAM.
+ios_shared_xcconfig: ios/Flutter/Shared.xcconfig
+# iOS Xcode project; Runner PRODUCT_BUNDLE_IDENTIFIER = $(MOONFIN_BUNDLE_IDENTIFIER), RunnerTests org.moonfin.app.RunnerTests.
+ios_pbxproj: ios/Runner.xcodeproj/project.pbxproj
+# tvOS Xcode project; PRODUCT_BUNDLE_IDENTIFIER literal org.moonfin.app (x3 configs) and org.moonfin.app.topshelf.
+tvos_pbxproj: tvos/Runner.xcodeproj/project.pbxproj
+# tvOS Top Shelf extension Info.plist (bundle id must stay a child of the app id).
+tvos_topshelf_info_plist: tvos/MoonfinTopShelf/Info.plist
+# Android main manifest; android:label="${appName}", android:banner, LEANBACK_LAUNCHER (TV) category.
+android_manifest: android/app/src/main/AndroidManifest.xml
+# Android launcher icons (mipmap-*dpi/ic_launcher*.png, mipmap-anydpi-v26 adaptive icon).
+android_res_dir: android/app/src/main/res
+# Android native launch screen (windowBackground drawable).
+android_launch_background: android/app/src/main/res/drawable/launch_background.xml
+# iOS app icon set (Icon-App-*.png + Contents.json).
+ios_app_icon_dir: ios/Runner/Assets.xcassets/AppIcon.appiconset
+# iOS native launch image set used by LaunchScreen.storyboard.
+ios_launch_image_dir: ios/Runner/Assets.xcassets/LaunchImage.imageset
+# tvOS layered app icons + Top Shelf images (brandassets).
+tvos_app_icon_dir: tvos/Runner/Assets.xcassets/AppIcon.brandassets
+# Flutter-side app icon / logos used in-app (app_icon.png, moonfin.png, moonfin_logo.svg).
+flutter_icons_dir: assets/icons
+# Flutter-side logo images (logo_and_text.png on startup/auth/about screens; splash.png is not referenced from lib/).
+flutter_images_dir: assets/images
+# Startup/intro screen shown while the app boots (fades in assets/images/logo_and_text.png).
+startup_screen: lib/ui/screens/auth/startup_screen.dart
+# Built-in app theme (ThemeData, ColorScheme.dark).
+app_theme: lib/ui/theme/app_theme.dart
+# Design-package theme registry (built-in theme specs list).
+theme_registry: packages/design/lib/src/theme/theme_registry.dart
+# Default Moonfin theme spec (colors/tokens) in the design package.
+moonfin_theme_spec: packages/design/lib/src/theme/themes/moonfin_theme_spec.dart
+# Mobile bottom navbar: BottomNavTab enum, max 3 pins, automatic pin order (_autoOrder).
+bottom_nav_tabs: lib/preference/bottom_nav_tabs.dart
+# Home section list/defaults incl. sinceYouWatched1..5 section types.
+home_section_config: lib/preference/home_section_config.dart
+# Builds the home rows, including "Since you watched" rows.
+home_view_model: lib/ui/screens/home/home_view_model.dart
+# Localizes row titles ('Since you watched "X"').
+home_row_title_localizer: lib/ui/util/home_row_title_localizer.dart
+# English strings source; "appTitle": "Moonfin" (generated app_localizations*.dart derive from the .arb files).
+l10n_en_arb: lib/l10n/app_en.arb
+# Package name/version (moonfin 3.1.1+30000165), asset declarations.
+pubspec: pubspec.yaml
+# Upstream Flutter unit tests; apply_branding copies branding/tests/* here.
+test_dir: test
