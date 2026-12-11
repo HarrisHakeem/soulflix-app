@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Regenerate branding/patches/01-identity.patch from upstream + config.yaml.
+
+Copies upstream into a temp git repo, makes the SOULFLIX identity edits with
+exact-text replacements (each one fails loudly if upstream changed), and
+writes `git diff --full-index` so apply_branding.py's `git apply --3way` works.
+
+    python3 scripts/make_identity_patch.py
+
+The patch is committed; this script is only needed when upstream or
+branding/config.yaml changes. Images are not patched: see branding/assets-map.yaml.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+from PIL import Image
+
+REPO = Path(__file__).resolve().parents[1]
+SOURCE_URL = "https://github.com/REPLACE_ME/soulflix-app"  # TODO: real repo URL
+MIN_APPLE_OS = 18.0
+VERSION = "1.0.0+1"
+
+
+class PatchError(Exception):
+    pass
+
+
+def edit(root: Path, rel: str, old: str, new: str, count: int | None = 1) -> None:
+    """Replace `old` with `new` in root/rel. `count` = exact number of hits expected (None = 1+)."""
+    p = root / rel
+    text = p.read_text()
+    n = text.count(old)
+    if (count is None and n == 0) or (count is not None and n != count):
+        raise PatchError(f"{rel}: expected {count or '1+'} of {old!r}, found {n}")
+    p.write_text(text.replace(old, new))
+
+
+def sub(root: Path, rel: str, pattern: str, repl, min_count: int = 1) -> None:
+    p = root / rel
+    text, n = re.subn(pattern, repl, p.read_text())
+    if n < min_count:
+        raise PatchError(f"{rel}: pattern {pattern!r} matched {n} times")
+    p.write_text(text)
+
+
+def check_min_os(root: Path) -> None:
+    for rel, key in (("ios/Runner.xcodeproj/project.pbxproj", "IPHONEOS_DEPLOYMENT_TARGET"),
+                     ("tvos/Runner.xcodeproj/project.pbxproj", "TVOS_DEPLOYMENT_TARGET")):
+        vals = [float(v) for v in re.findall(rf"{key} = ([\d.]+);", (root / rel).read_text())]
+        if not vals or min(vals) < MIN_APPLE_OS:
+            raise PatchError(f"{rel}: {key} values {vals} below {MIN_APPLE_OS}; add an edit")
+    for rel, plat in (("ios/Podfile", "ios"), ("tvos/Podfile", "tvos")):
+        m = re.search(rf"platform :{plat}, '([\d.]+)'", (root / rel).read_text())
+        if not m or float(m.group(1)) < MIN_APPLE_OS:
+            raise PatchError(f"{rel}: platform below {MIN_APPLE_OS}")
+
+
+def identity_edits(root: Path, app_name: str, bundle_id: str) -> None:
+    # --- iOS ---------------------------------------------------------------
+    edit(root, "ios/Flutter/Shared.xcconfig",
+         "MOONFIN_BUNDLE_IDENTIFIER = org.moonfin.app\nMOONFIN_BUNDLE_DISPLAY_NAME = Moonfin\n",
+         f"MOONFIN_BUNDLE_IDENTIFIER = {bundle_id}\nMOONFIN_BUNDLE_DISPLAY_NAME = {app_name}\n")
+    plist = "ios/Runner/Info.plist"
+    edit(root, plist, "<key>CFBundleName</key>\n\t<string>Moonfin</string>",
+         f"<key>CFBundleName</key>\n\t<string>{app_name}</string>")
+    edit(root, plist, "<string>org.moonfin.app</string>", f"<string>{bundle_id}</string>")
+    # Permission prompts the user sees: "Moonfin needs ..." -> "SOULFLIX needs ...".
+    sub(root, plist, r"(<string>[^<]*)\bMoonfin\b([^<]*</string>)",
+        lambda m: m.group(0).replace("Moonfin", app_name), min_count=7)
+    edit(root, "ios/Runner.xcodeproj/project.pbxproj",
+         "PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.RunnerTests;",
+         f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id}.RunnerTests;", count=3)
+    # Launch screen: dark background, image box sized to the SOULFLIX launch image.
+    with Image.open(REPO / "branding/assets/generated/ios/LaunchImage.imageset/LaunchImage.png") as im:
+        lw, lh = im.size
+    sb = "ios/Runner/Base.lproj/LaunchScreen.storyboard"
+    edit(root, sb,
+         '<color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>',
+         '<color key="backgroundColor" red="0.039215686274509803" green="0.039215686274509803" '
+         'blue="0.047058823529411764" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>')
+    edit(root, sb, '<image name="LaunchImage" width="168" height="185"/>',
+         f'<image name="LaunchImage" width="{lw}" height="{lh}"/>')
+
+    # --- tvOS (own Xcode project; literals, not xcconfig variables) ----------
+    tplist = "tvos/Runner/Info.plist"
+    edit(root, tplist, "<key>CFBundleDisplayName</key>\n  <string>Moonfin</string>",
+         f"<key>CFBundleDisplayName</key>\n  <string>{app_name}</string>")
+    edit(root, tplist, "<key>CFBundleName</key>\n  <string>moonfin</string>",
+         f"<key>CFBundleName</key>\n  <string>{app_name}</string>")
+    edit(root, tplist, "<string>org.moonfin.app</string>", f"<string>{bundle_id}</string>")
+    edit(root, tplist, "<string>Moonfin uses the local network",
+         f"<string>{app_name} uses the local network")
+    edit(root, "tvos/MoonfinTopShelf/Info.plist", "<string>Moonfin Top Shelf</string>",
+         f"<string>{app_name} Top Shelf</string>")
+    tpbx = "tvos/Runner.xcodeproj/project.pbxproj"
+    edit(root, tpbx, "PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.topshelf;",
+         f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id}.topshelf;", count=3)
+    edit(root, tpbx, "PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app;",
+         f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};", count=3)
+    # The app <-> Top Shelf app group must belong to our own team / bundle id.
+    group = f"group.{bundle_id}"
+    for rel in ("tvos/Runner/Runner.entitlements", "tvos/MoonfinTopShelf/MoonfinTopShelf.entitlements"):
+        edit(root, rel, "<string>group.org.moonfin.app</string>", f"<string>{group}</string>")
+    for rel in ("tvos/Runner/TopShelfChannel.swift", "tvos/MoonfinTopShelf/ServiceProvider.swift"):
+        edit(root, rel, '"group.org.moonfin.app"', f'"{group}"')
+
+    # --- Android (phones, tablets and Android TV share one APK) --------------
+    g = "android/app/build.gradle.kts"
+    edit(root, g, 'val baseAppId = "org.moonfin.androidtv"', f'val baseAppId = "{bundle_id}"')
+    edit(root, g, 'val baseAppName = "Moonfin"', f'val baseAppName = "{app_name}"')
+    # google-services.json only has clients for org.moonfin.*, so the plugin would
+    # fail the build ("No matching client found"). Push setup is try/caught in
+    # Dart, so without it the app simply runs without push (see Task 9).
+    edit(root, g,
+         '    id("com.google.gms.google-services")\n'
+         '        .apply(System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty())\n',
+         '    // SOULFLIX: off - google-services.json belongs to Moonfin\'s Firebase\n'
+         '    // project and has no client for the SOULFLIX application id.\n'
+         '    id("com.google.gms.google-services").apply(false)\n')
+    edit(root, "android/app/src/main/res/values/ic_launcher_background.xml",
+         '<color name="ic_launcher_background">#0a0a0a</color>',
+         '<color name="ic_launcher_background">#0A0A0C</color>')
+
+    # --- Flutter -------------------------------------------------------------
+    edit(root, "pubspec.yaml", "version: 3.1.1+30000165\n", f"version: {VERSION}\n")
+    l10n = root / "lib/l10n"
+    arbs = sorted(l10n.glob("app_*.arb"))
+    darts = sorted(l10n.glob("app_localizations_*.dart"))
+    for f in arbs:
+        if '"appTitle"' not in f.read_text():
+            continue  # e.g. app_es_DO.arb falls back to app_es.arb
+        edit(root, f"lib/l10n/{f.name}", '"appTitle": "Moonfin",', f'"appTitle": "{app_name}",')
+    for f in darts:
+        edit(root, f"lib/l10n/{f.name}", "String get appTitle => 'Moonfin';",
+             f"String get appTitle => '{app_name}';", count=None)
+    edit(root, "lib/l10n/app_en.arb", '"exitApp": "Exit Moonfin?",', f'"exitApp": "Exit {app_name}?",')
+    edit(root, "lib/l10n/app_localizations_en.dart", "String get exitApp => 'Exit Moonfin?';",
+         f"String get exitApp => 'Exit {app_name}?';", count=None)
+    # Sign-in footer said "Moonfin version X"; show "Version X" instead.
+    edit(root, "lib/ui/screens/auth/server_select_screen.dart",
+         "l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)),",
+         "l10n.versionValue(AppBeta.label(_deviceInfo.appVersion)),")
+    about_edits(root, app_name)
+
+
+def about_edits(root: Path, app_name: str) -> None:
+    about = "lib/ui/screens/settings/panel/about_category_screen.dart"
+    edit(root, about, "part of '../settings_side_panel.dart';\n",
+         "part of '../settings_side_panel.dart';\n\n"
+         f"// {app_name} source code (GPL-3.0 requires offering it).\n"
+         f"const _soulflixSourceUrl = '{SOURCE_URL}';\n")
+    edit(root, about,
+         "                subtitle: Text(l10n.sourceCodeUrl),\n"
+         "                onTap: () => showQrOrLaunch(\n"
+         "                  context,\n"
+         "                  url: 'https://github.com/Moonfin-Client/Moonfin-Core',\n",
+         "                subtitle: const Text(_soulflixSourceUrl),\n"
+         "                onTap: () => showQrOrLaunch(\n"
+         "                  context,\n"
+         "                  url: _soulflixSourceUrl,\n")
+    edit(root, about,
+         "url: 'https://github.com/Moonfin-Client/Moonfin-Core/issues',",
+         "url: '$_soulflixSourceUrl/issues',")
+    edit(root, about,
+         "          _SectionHeader(l10n.settingsLegal),\n",
+         "          const _SectionHeader('Credits'),\n"
+         "          adaptiveListSection(\n"
+         "            children: [\n"
+         "              _TvSettingsListTile(\n"
+         "                leading: const Icon(Icons.nightlight_round),\n"
+         "                title: const Text('Built on Moonfin'),\n"
+         "                subtitle: const Text(\n"
+         f"                  '{app_name} is a build of the open-source Moonfin app '\n"
+         "                  '(GPL-3.0). Thank you to the Moonfin developers.',\n"
+         "                ),\n"
+         "                onTap: () => showQrOrLaunch(\n"
+         "                  context,\n"
+         "                  url: 'https://github.com/Moonfin-Client/Moonfin-Core',\n"
+         "                  title: 'Moonfin',\n"
+         "                ),\n"
+         "              ),\n"
+         "              _TvSettingsListTile(\n"
+         "                leading: const Icon(Icons.dns_outlined),\n"
+         "                title: const Text('Powered by Jellyfin'),\n"
+         "                subtitle: const Text('The free software media system'),\n"
+         "                onTap: () => showQrOrLaunch(\n"
+         "                  context,\n"
+         "                  url: 'https://jellyfin.org',\n"
+         "                  title: 'Jellyfin',\n"
+         "                ),\n"
+         "              ),\n"
+         "            ],\n"
+         "          ),\n"
+         "          _SectionHeader(l10n.settingsLegal),\n")
+
+
+def _git(cwd: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-c", "user.name=soulflix", "-c", "user.email=soulflix@invalid",
+                        "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false", *args],
+                       cwd=cwd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise PatchError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r.stdout
+
+
+def main() -> int:
+    cfg = yaml.safe_load((REPO / "branding/config.yaml").read_text())
+    app_name, bundle_id = cfg["app_name"], cfg["bundle_id"]
+    out = REPO / "branding/patches/01-identity.patch"
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "up"
+        shutil.copytree(REPO / "upstream", work, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        _git(work, "init", "-q")
+        _git(work, "add", "-A", "-f")
+        _git(work, "commit", "-q", "--no-verify", "-m", "upstream")
+        try:
+            check_min_os(work)
+            identity_edits(work, app_name, bundle_id)
+        except PatchError as e:
+            print(f"make_identity_patch: {e}", file=sys.stderr)
+            return 1
+        diff = _git(work, "diff", "--full-index")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(diff)
+    print(f"make_identity_patch: wrote {out.relative_to(REPO)} "
+          f"({diff.count('diff --git')} files)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

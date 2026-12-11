@@ -1,0 +1,2078 @@
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+index 27253674be5e77cad16863a02f712cb37ac7e35c..e0b835f13eb2808a9273ba0cbbfb20d6fe7388ac 100644
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -9,8 +9,9 @@ plugins {
+     // (see productFlavors) would fail with "No matching client found". Skipping
+     // it there is safe because the initializeApp call is try/caught, so a test
+     // build just runs without push.
+-    id("com.google.gms.google-services")
+-        .apply(System.getenv("MOONFIN_TEST_ID_SUFFIX").isNullOrEmpty())
++    // SOULFLIX: off - google-services.json belongs to Moonfin's Firebase
++    // project and has no client for the SOULFLIX application id.
++    id("com.google.gms.google-services").apply(false)
+     // END: FlutterFire Configuration
+     id("kotlin-android")
+     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+@@ -49,8 +50,8 @@ android {
+ 
+     flavorDimensions += "device"
+     productFlavors {
+-        val baseAppId = "org.moonfin.androidtv"
+-        val baseAppName = "Moonfin"
++        val baseAppId = "com.hakeemharris.soulflix"
++        val baseAppName = "SOULFLIX"
+         // Optional application-id suffix for on-device testing, set through the
+         // environment so an unset build is byte-identical to before:
+         //   MOONFIN_TEST_ID_SUFFIX=.hwtest flutter build apk --flavor mobile --debug
+diff --git a/android/app/src/main/res/values/ic_launcher_background.xml b/android/app/src/main/res/values/ic_launcher_background.xml
+index b9f789b1734a040ab7f49998d2b098f7364e3ba6..fe4348c044d1db5f9292df504f643c6cc545abe2 100644
+--- a/android/app/src/main/res/values/ic_launcher_background.xml
++++ b/android/app/src/main/res/values/ic_launcher_background.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="ic_launcher_background">#0a0a0a</color>
++    <color name="ic_launcher_background">#0A0A0C</color>
+ </resources>
+diff --git a/ios/Flutter/Shared.xcconfig b/ios/Flutter/Shared.xcconfig
+index 929e4d10c029f0c8326a12e57c1d7ba5cfc744bc..684d92eddbeb02be0c2115007982b08fa26a2194 100644
+--- a/ios/Flutter/Shared.xcconfig
++++ b/ios/Flutter/Shared.xcconfig
+@@ -1,5 +1,5 @@
+-MOONFIN_BUNDLE_IDENTIFIER = org.moonfin.app
+-MOONFIN_BUNDLE_DISPLAY_NAME = Moonfin
++MOONFIN_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix
++MOONFIN_BUNDLE_DISPLAY_NAME = SOULFLIX
+ MOONFIN_DEVELOPMENT_TEAM = CCBYLPUSVH
+ 
+ #include? "Local.xcconfig"
+diff --git a/ios/Runner.xcodeproj/project.pbxproj b/ios/Runner.xcodeproj/project.pbxproj
+index 0271392d1f656b502ceadaf9f72ac75267218f33..6fd840114435c352b08759fc0f2b50c783956820 100644
+--- a/ios/Runner.xcodeproj/project.pbxproj
++++ b/ios/Runner.xcodeproj/project.pbxproj
+@@ -665,7 +665,7 @@
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.RunnerTests;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.RunnerTests;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+ 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+@@ -683,7 +683,7 @@
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.RunnerTests;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.RunnerTests;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_VERSION = 5.0;
+ 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+@@ -699,7 +699,7 @@
+ 				CURRENT_PROJECT_VERSION = 1;
+ 				GENERATE_INFOPLIST_FILE = YES;
+ 				MARKETING_VERSION = 1.0;
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.RunnerTests;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.RunnerTests;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_VERSION = 5.0;
+ 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runner";
+diff --git a/ios/Runner/Base.lproj/LaunchScreen.storyboard b/ios/Runner/Base.lproj/LaunchScreen.storyboard
+index f2e259c7c9390ff69a6bbe1e0907e6dc366848e7..0ad0f0ee5c60832e4c2d6bd49d829f2eae594298 100644
+--- a/ios/Runner/Base.lproj/LaunchScreen.storyboard
++++ b/ios/Runner/Base.lproj/LaunchScreen.storyboard
+@@ -19,7 +19,7 @@
+                             <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4">
+                             </imageView>
+                         </subviews>
+-                        <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
++                        <color key="backgroundColor" red="0.039215686274509803" green="0.039215686274509803" blue="0.047058823529411764" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                         <constraints>
+                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
+                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>
+@@ -32,6 +32,6 @@
+         </scene>
+     </scenes>
+     <resources>
+-        <image name="LaunchImage" width="168" height="185"/>
++        <image name="LaunchImage" width="240" height="75"/>
+     </resources>
+ </document>
+diff --git a/ios/Runner/Info.plist b/ios/Runner/Info.plist
+index 16939f14af71edaf5bf2086d57ffbb0403543c1d..41360b232afd8cb51d37242db12aee0e52755241 100644
+--- a/ios/Runner/Info.plist
++++ b/ios/Runner/Info.plist
+@@ -15,7 +15,7 @@
+ 	<key>CFBundleInfoDictionaryVersion</key>
+ 	<string>6.0</string>
+ 	<key>CFBundleName</key>
+-	<string>Moonfin</string>
++	<string>SOULFLIX</string>
+ 	<key>CFBundlePackageType</key>
+ 	<string>APPL</string>
+ 	<key>CFBundleShortVersionString</key>
+@@ -31,7 +31,7 @@
+ 			<key>CFBundleTypeRole</key>
+ 			<string>Viewer</string>
+ 			<key>CFBundleURLName</key>
+-			<string>org.moonfin.app</string>
++			<string>com.hakeemharris.soulflix</string>
+ 			<key>CFBundleURLSchemes</key>
+ 			<array>
+ 				<string>moonfin</string>
+@@ -110,19 +110,19 @@
+ 	<key>UIApplicationSupportsIndirectInputEvents</key>
+ 	<true/>
+ 	<key>NSLocalNetworkUsageDescription</key>
+-	<string>Moonfin uses your local network to find your media servers and the devices you can cast to.</string>
++	<string>SOULFLIX uses your local network to find your media servers and the devices you can cast to.</string>
+ 	<key>NSMicrophoneUsageDescription</key>
+-	<string>Moonfin needs microphone access for voice search.</string>
++	<string>SOULFLIX needs microphone access for voice search.</string>
+ 	<key>NSPhotoLibraryUsageDescription</key>
+-	<string>Moonfin only uses photos you pick yourself, like artwork you upload for your media.</string>
++	<string>SOULFLIX only uses photos you pick yourself, like artwork you upload for your media.</string>
+ 	<key>NSCameraUsageDescription</key>
+-	<string>Moonfin never uses your camera. iOS asks for this text because of a photo picker library Moonfin includes.</string>
++	<string>SOULFLIX never uses your camera. iOS asks for this text because of a photo picker library SOULFLIX includes.</string>
+ 	<key>NSLocationWhenInUseUsageDescription</key>
+-	<string>Moonfin never uses your location. iOS asks for this text because of a photo picker library Moonfin includes.</string>
++	<string>SOULFLIX never uses your location. iOS asks for this text because of a photo picker library SOULFLIX includes.</string>
+ 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+-	<string>Moonfin never uses your location. iOS asks for this text because of a photo picker library Moonfin includes.</string>
++	<string>SOULFLIX never uses your location. iOS asks for this text because of a photo picker library SOULFLIX includes.</string>
+ 	<key>NSSpeechRecognitionUsageDescription</key>
+-	<string>Moonfin needs speech recognition access for voice search.</string>
++	<string>SOULFLIX needs speech recognition access for voice search.</string>
+ 	<key>NSBonjourServices</key>
+ 	<array>
+ 		<string>_jellyfin._tcp</string>
+diff --git a/lib/l10n/app_af.arb b/lib/l10n/app_af.arb
+index f1194eb7a1e3a49a36d3abdae1cffe242498551c..fdc43a6403534775dee4dc17d4a05cddb430bc1a 100644
+--- a/lib/l10n/app_af.arb
++++ b/lib/l10n/app_af.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "af",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ar.arb b/lib/l10n/app_ar.arb
+index 8ba0b39d6253f74b671366ab27add8b7fef3e1ae..71250697ee1aec1a401f3f566e381fa8ce84d3cc 100644
+--- a/lib/l10n/app_ar.arb
++++ b/lib/l10n/app_ar.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ar",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_be.arb b/lib/l10n/app_be.arb
+index 13490b44c432a282f56a5fb1f59e9921fba8ea6e..f0d408b2eca5ee33b649e0cf0f9476b08bbfa3d0 100644
+--- a/lib/l10n/app_be.arb
++++ b/lib/l10n/app_be.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "be",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_bg.arb b/lib/l10n/app_bg.arb
+index 2d62d3490e3d787b493633047bc370828c4ee49e..4af57aa1a88c25ae6446792bd8370481cb234154 100644
+--- a/lib/l10n/app_bg.arb
++++ b/lib/l10n/app_bg.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "bg",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_bn.arb b/lib/l10n/app_bn.arb
+index 92bfd3c66abbd88862d10582434b277345b2e930..d217c040aec47fa83718484357776d2ada08b9aa 100644
+--- a/lib/l10n/app_bn.arb
++++ b/lib/l10n/app_bn.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "bn",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ca.arb b/lib/l10n/app_ca.arb
+index db0199276140f7160494c3c51c6512fc446d874c..ca8facccddf59663ff4375d722c44b4d2c112959 100644
+--- a/lib/l10n/app_ca.arb
++++ b/lib/l10n/app_ca.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ca",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_cs.arb b/lib/l10n/app_cs.arb
+index bb6304365ee2254caa2f358dd72861db74af8e79..e97670125583546700a584b1bf06aa14c0876d65 100644
+--- a/lib/l10n/app_cs.arb
++++ b/lib/l10n/app_cs.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "cs",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_cy.arb b/lib/l10n/app_cy.arb
+index 855c684e4b4c9325caf4cac431e6b4dc1dc6b0c4..9d074f137c9f81db82ea5713a7b7657ad5a0ccbe 100644
+--- a/lib/l10n/app_cy.arb
++++ b/lib/l10n/app_cy.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "cy",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_da.arb b/lib/l10n/app_da.arb
+index 51810ef7654467dbacea2032634efb7f4b479a8e..e7adf615686d83789befa985c83b5a1f5f93bbd8 100644
+--- a/lib/l10n/app_da.arb
++++ b/lib/l10n/app_da.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "da",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_de.arb b/lib/l10n/app_de.arb
+index 92037b47a9129d17d8687ec97cba7b2ac3a4e3a9..3415eb8a953ca5b8cbe504c6001e8c05500351c0 100644
+--- a/lib/l10n/app_de.arb
++++ b/lib/l10n/app_de.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "de",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_el.arb b/lib/l10n/app_el.arb
+index 05abf40925a6207291420ec66109912db72ff659..06684a9ff6e8c2edb973a862f0f98b9bac0f4f6c 100644
+--- a/lib/l10n/app_el.arb
++++ b/lib/l10n/app_el.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "el",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index ac25f6f1a39e43804bcd8036f646ff88413e1128..51ea52059fe56c4fd9422f26835aaf104e6cd342 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -1,6 +1,6 @@
+ {
+   "@@locale": "en",
+-  "appTitle": "Moonfin",
++  "appTitle": "SOULFLIX",
+   "@appTitle": {
+     "description": "The application title"
+   },
+@@ -928,7 +928,7 @@
+       }
+     }
+   },
+-  "exitApp": "Exit Moonfin?",
++  "exitApp": "Exit SOULFLIX?",
+   "@exitApp": {
+     "description": "Title of exit confirmation dialog"
+   },
+diff --git a/lib/l10n/app_en_GB.arb b/lib/l10n/app_en_GB.arb
+index aef12cc5e51123ed248eb4f3a321a61a97cd167b..8b18b3ab818a171e4ed3575ff57a272cba626128 100644
+--- a/lib/l10n/app_en_GB.arb
++++ b/lib/l10n/app_en_GB.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "en_GB",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_eo.arb b/lib/l10n/app_eo.arb
+index d99a4ed3af21906aaa469e5fc41c1e3b992ac87d..9f5eb094d399e90d54558bd1a9ff13d391dc1f95 100644
+--- a/lib/l10n/app_eo.arb
++++ b/lib/l10n/app_eo.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "eo",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_es.arb b/lib/l10n/app_es.arb
+index d8d987281b306e991a83089e4d7f280b3bc37108..82e53c6a0de1d49554096c81a0bec86a2656a83d 100644
+--- a/lib/l10n/app_es.arb
++++ b/lib/l10n/app_es.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "es",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_es_419.arb b/lib/l10n/app_es_419.arb
+index ba3fb14bbfd81f4603ba00ba34b36c52899eb1b0..7e85df402dd4df8f0d485e630e7068308ae7dab8 100644
+--- a/lib/l10n/app_es_419.arb
++++ b/lib/l10n/app_es_419.arb
+@@ -7338,7 +7338,7 @@
+     "@clockModeBouncing": {
+         "description": "Screensaver clock mode: bounces around the screen"
+     },
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_es_AR.arb b/lib/l10n/app_es_AR.arb
+index 13fadb244b966fd82ba1ac04976badda997825d4..9336dc2f6b84cfc4582097eb3ad8a83c222ba0ca 100644
+--- a/lib/l10n/app_es_AR.arb
++++ b/lib/l10n/app_es_AR.arb
+@@ -7165,7 +7165,7 @@
+     "whenFullscreen": "Cuando pantalla completa",
+     "transcodingLimits": "Límites de transcodificación",
+     "settingsSupportMoonfinSubtitle": "Dona un café al desarrollador",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_es_MX.arb b/lib/l10n/app_es_MX.arb
+index 6bc9bc5e69fbdf8289d667b42647b1ab1c090085..0328f743dbbdd15b67fbc7f32aa2261815c8c27e 100644
+--- a/lib/l10n/app_es_MX.arb
++++ b/lib/l10n/app_es_MX.arb
+@@ -7230,7 +7230,7 @@
+             }
+         }
+     },
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_et.arb b/lib/l10n/app_et.arb
+index c1d2a6f0f27f90fbe995b3c54b55a258ee8e8df1..d8346d5131a4144fee98d57c9b93f38e055434b9 100644
+--- a/lib/l10n/app_et.arb
++++ b/lib/l10n/app_et.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "et",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_fa.arb b/lib/l10n/app_fa.arb
+index a1e2171158b7daddb93ce731cfd0dea4088e78ee..fee5a32e565255a71c33bede2196d56850815d83 100644
+--- a/lib/l10n/app_fa.arb
++++ b/lib/l10n/app_fa.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "fa",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_fi.arb b/lib/l10n/app_fi.arb
+index 4179d0992a6ef72800290f9c0a88552373331028..a25b4d4cc0125d2564cd579279cabfe64edca8d2 100644
+--- a/lib/l10n/app_fi.arb
++++ b/lib/l10n/app_fi.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "fi",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_fr.arb b/lib/l10n/app_fr.arb
+index 3c1aa1f447bee7acd692955a468f1eba84651791..c1d45b12ed6e3bda3cb41ac16b0dc0ee78822add 100644
+--- a/lib/l10n/app_fr.arb
++++ b/lib/l10n/app_fr.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "fr",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_gl.arb b/lib/l10n/app_gl.arb
+index 6565fd95591b7eccddb01826d24db39a9ddcbf7b..44d3ce3ad1306181f9ab683c8c24f0e592186528 100644
+--- a/lib/l10n/app_gl.arb
++++ b/lib/l10n/app_gl.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "gl",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_he.arb b/lib/l10n/app_he.arb
+index d66670fc7908a989fc8ad314045ad37f39b081c3..f87060717f83928ac606bcd6c4cbc25015afa791 100644
+--- a/lib/l10n/app_he.arb
++++ b/lib/l10n/app_he.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "he",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_hi.arb b/lib/l10n/app_hi.arb
+index a29c49f26df31055bd2b795b168c90cbf59d9d75..fdae382c5c85b05b9dba778d3a79796e104c2f6e 100644
+--- a/lib/l10n/app_hi.arb
++++ b/lib/l10n/app_hi.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "hi",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_hr.arb b/lib/l10n/app_hr.arb
+index 60b0212e7fb6d6189803df9ee7fe3f0f2190b048..1f454f52e0830676875d696934091e9b2d4087c9 100644
+--- a/lib/l10n/app_hr.arb
++++ b/lib/l10n/app_hr.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "hr",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_hu.arb b/lib/l10n/app_hu.arb
+index 497dc4372d60df1611062e470f0ba9dedae6e898..512fa218bdb81aeb77ac5e45dbf67e59730a6aa0 100644
+--- a/lib/l10n/app_hu.arb
++++ b/lib/l10n/app_hu.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "hu",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_id.arb b/lib/l10n/app_id.arb
+index 455a82c68880f395bb5140e901302f60d52e6c17..1e06f6fabfdceda452b43a84277038705fb5ac44 100644
+--- a/lib/l10n/app_id.arb
++++ b/lib/l10n/app_id.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "id",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_it.arb b/lib/l10n/app_it.arb
+index aba58c9fa27b00b5f01b1cc400ad77c358f5d470..be07a3fbe94892c32345048fd26ca446339a0ff1 100644
+--- a/lib/l10n/app_it.arb
++++ b/lib/l10n/app_it.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "it",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ja.arb b/lib/l10n/app_ja.arb
+index 958c5bdbd1429011da0a18b212dd0d3b3bcd366d..dedb2a5a865fcebeece257344a3ea3ca471d6f92 100644
+--- a/lib/l10n/app_ja.arb
++++ b/lib/l10n/app_ja.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ja",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_kk.arb b/lib/l10n/app_kk.arb
+index 09ab409e2a77d9a22b5faaf3949c63995807da60..c930d21e46bde7d353d5fabd31d4df9e6798321b 100644
+--- a/lib/l10n/app_kk.arb
++++ b/lib/l10n/app_kk.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "kk",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_kn.arb b/lib/l10n/app_kn.arb
+index de737c45e28b1b171f88be4d0cd5f30eb365edca..54bd035de1084ee6444ab0982656552efbf85c69 100644
+--- a/lib/l10n/app_kn.arb
++++ b/lib/l10n/app_kn.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "kn",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ko.arb b/lib/l10n/app_ko.arb
+index 8aaa8fb042587415b8b004708c8db1765e822257..8e5811cbdbb7529a7637aec742470ff308ae9e4d 100644
+--- a/lib/l10n/app_ko.arb
++++ b/lib/l10n/app_ko.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ko",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_localizations_af.dart b/lib/l10n/app_localizations_af.dart
+index 76be23d1c4c520f80aaf5171d9be531c44f3b9a9..e7102a195bf889a9e17c114662244f620fbd59d1 100644
+--- a/lib/l10n/app_localizations_af.dart
++++ b/lib/l10n/app_localizations_af.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsAf extends AppLocalizations {
+   AppLocalizationsAf([String locale = 'af']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ar.dart b/lib/l10n/app_localizations_ar.dart
+index 510a6262de279c98145f28534fc216fd8e418d60..fa60a3f9e50102ecfd88b8a75e9c5ef59a5c64a1 100644
+--- a/lib/l10n/app_localizations_ar.dart
++++ b/lib/l10n/app_localizations_ar.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
+   AppLocalizationsAr([String locale = 'ar']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_be.dart b/lib/l10n/app_localizations_be.dart
+index ae3978377fcd1c6a8d29cb519468482696718219..dacab164c9c2e5fcf8126cc58f5fae3b20166549 100644
+--- a/lib/l10n/app_localizations_be.dart
++++ b/lib/l10n/app_localizations_be.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsBe extends AppLocalizations {
+   AppLocalizationsBe([String locale = 'be']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_bg.dart b/lib/l10n/app_localizations_bg.dart
+index 728413857165db09878672f9a46c9114cb1fe80c..f88cb2e73667f36da080eea2f28c264e8a593719 100644
+--- a/lib/l10n/app_localizations_bg.dart
++++ b/lib/l10n/app_localizations_bg.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsBg extends AppLocalizations {
+   AppLocalizationsBg([String locale = 'bg']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_bn.dart b/lib/l10n/app_localizations_bn.dart
+index 3b7239ea0a75dd63b7f11f8a44f68f86dc98e7fe..c46aae614ba6a5122b7d625aac82407fe4902fb7 100644
+--- a/lib/l10n/app_localizations_bn.dart
++++ b/lib/l10n/app_localizations_bn.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsBn extends AppLocalizations {
+   AppLocalizationsBn([String locale = 'bn']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ca.dart b/lib/l10n/app_localizations_ca.dart
+index 1a2c7e1d7a0481f66687c8be5a04a0f4e2cc7981..69cfda205d4efca768ed765af724046509a4791c 100644
+--- a/lib/l10n/app_localizations_ca.dart
++++ b/lib/l10n/app_localizations_ca.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsCa extends AppLocalizations {
+   AppLocalizationsCa([String locale = 'ca']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_cs.dart b/lib/l10n/app_localizations_cs.dart
+index 01d305cf074a1662216c752a06751ddbfc93e644..5b7544234e3b3de1db0d414e1b31e25c94bc9454 100644
+--- a/lib/l10n/app_localizations_cs.dart
++++ b/lib/l10n/app_localizations_cs.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsCs extends AppLocalizations {
+   AppLocalizationsCs([String locale = 'cs']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_cy.dart b/lib/l10n/app_localizations_cy.dart
+index fc8850bd6ad1c0a953d2717e27044931ced9d47b..6734519521169b60c094f862c8ded4d5414e38b0 100644
+--- a/lib/l10n/app_localizations_cy.dart
++++ b/lib/l10n/app_localizations_cy.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsCy extends AppLocalizations {
+   AppLocalizationsCy([String locale = 'cy']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_da.dart b/lib/l10n/app_localizations_da.dart
+index 009c5303c29631fd2197abd036b1362cca125747..873997b21b4e62f6b6a92f5156eb27a0378afe29 100644
+--- a/lib/l10n/app_localizations_da.dart
++++ b/lib/l10n/app_localizations_da.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsDa extends AppLocalizations {
+   AppLocalizationsDa([String locale = 'da']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_de.dart b/lib/l10n/app_localizations_de.dart
+index 75ec72835762d9d4a8eec50851d51ac656c37bfb..cf1d976d152fe998429d3195e1a4eb4dcc5f3cb3 100644
+--- a/lib/l10n/app_localizations_de.dart
++++ b/lib/l10n/app_localizations_de.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsDe extends AppLocalizations {
+   AppLocalizationsDe([String locale = 'de']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler-Folge';
+diff --git a/lib/l10n/app_localizations_el.dart b/lib/l10n/app_localizations_el.dart
+index f3504fb000e3502887ade3249f20fa940f0a5327..65747d044d2cafc224fd7f07ad701ebf99f2e91f 100644
+--- a/lib/l10n/app_localizations_el.dart
++++ b/lib/l10n/app_localizations_el.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsEl extends AppLocalizations {
+   AppLocalizationsEl([String locale = 'el']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
+index f3e6a881961a63c776b09b164086ea624043ba24..c4953d9230c8a4bd739d830aff67da95340474d6 100644
+--- a/lib/l10n/app_localizations_en.dart
++++ b/lib/l10n/app_localizations_en.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   AppLocalizationsEn([String locale = 'en']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+@@ -771,7 +771,7 @@ class AppLocalizationsEn extends AppLocalizations {
+   }
+ 
+   @override
+-  String get exitApp => 'Exit Moonfin?';
++  String get exitApp => 'Exit SOULFLIX?';
+ 
+   @override
+   String get exitAppConfirmation => 'Are you sure you want to exit?';
+@@ -18273,7 +18273,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   AppLocalizationsEnGb() : super('en_GB');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+@@ -18888,7 +18888,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   }
+ 
+   @override
+-  String get exitApp => 'Exit Moonfin?';
++  String get exitApp => 'Exit SOULFLIX?';
+ 
+   @override
+   String get exitAppConfirmation => 'Are you sure you want to exit?';
+diff --git a/lib/l10n/app_localizations_eo.dart b/lib/l10n/app_localizations_eo.dart
+index cc564c8392337d5fc62943511b19eeacf3aae835..9919f5258c8efada6c89b194af3bc7f1436cba53 100644
+--- a/lib/l10n/app_localizations_eo.dart
++++ b/lib/l10n/app_localizations_eo.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsEo extends AppLocalizations {
+   AppLocalizationsEo([String locale = 'eo']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_es.dart b/lib/l10n/app_localizations_es.dart
+index 4b93871b7176fc8fe3e30cb4d49899bd15457c97..adefd6a9583afb75436d54e86378ac97e8f6dd67 100644
+--- a/lib/l10n/app_localizations_es.dart
++++ b/lib/l10n/app_localizations_es.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsEs extends AppLocalizations {
+   AppLocalizationsEs([String locale = 'es']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller =>
+@@ -18505,7 +18505,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
+   AppLocalizationsEs419() : super('es_419');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerPending => 'Pendiente';
+@@ -26415,7 +26415,7 @@ class AppLocalizationsEsAr extends AppLocalizationsEs {
+   AppLocalizationsEsAr() : super('es_AR');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Relleno';
+@@ -41920,7 +41920,7 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
+   AppLocalizationsEsMx() : super('es_MX');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerPending => 'Pendiente';
+diff --git a/lib/l10n/app_localizations_et.dart b/lib/l10n/app_localizations_et.dart
+index dbdc0a98ef621c45e8005ee27b75b642d7106de7..1e5eaf55e2ae5ee2ccaaeafe00a24977988ba15c 100644
+--- a/lib/l10n/app_localizations_et.dart
++++ b/lib/l10n/app_localizations_et.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsEt extends AppLocalizations {
+   AppLocalizationsEt([String locale = 'et']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_fa.dart b/lib/l10n/app_localizations_fa.dart
+index ecc75803923e28a52251306bb63185e24273aa52..f4d163ccd3bbc2654f293532b503cdbe4a7e3595 100644
+--- a/lib/l10n/app_localizations_fa.dart
++++ b/lib/l10n/app_localizations_fa.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsFa extends AppLocalizations {
+   AppLocalizationsFa([String locale = 'fa']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_fi.dart b/lib/l10n/app_localizations_fi.dart
+index 998916800923eeeb36d956e66e01f673abaeeeeb..3adb6b63beeda33ed9b3c92d4b8ee38357b1d760 100644
+--- a/lib/l10n/app_localizations_fi.dart
++++ b/lib/l10n/app_localizations_fi.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsFi extends AppLocalizations {
+   AppLocalizationsFi([String locale = 'fi']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Täytejakso';
+diff --git a/lib/l10n/app_localizations_fr.dart b/lib/l10n/app_localizations_fr.dart
+index f6f0c4c77faca70afc52dcd21911959c4cd25eb2..fe071821e35d476c0a26d5c471fef19e2810f73f 100644
+--- a/lib/l10n/app_localizations_fr.dart
++++ b/lib/l10n/app_localizations_fr.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsFr extends AppLocalizations {
+   AppLocalizationsFr([String locale = 'fr']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_gl.dart b/lib/l10n/app_localizations_gl.dart
+index 140d04717b901aee27b42a08550a769eeaaed200..ac32b6d27a913b23abbe99287fe707f92eac151b 100644
+--- a/lib/l10n/app_localizations_gl.dart
++++ b/lib/l10n/app_localizations_gl.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsGl extends AppLocalizations {
+   AppLocalizationsGl([String locale = 'gl']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_he.dart b/lib/l10n/app_localizations_he.dart
+index 248171af10d12c756a61fe249295114c466cd720..6a4ec196e59aa38889efe71fddfb6900a01ac2c6 100644
+--- a/lib/l10n/app_localizations_he.dart
++++ b/lib/l10n/app_localizations_he.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsHe extends AppLocalizations {
+   AppLocalizationsHe([String locale = 'he']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_hi.dart b/lib/l10n/app_localizations_hi.dart
+index 1e45d6ec8916334343811c9365fb429b47fb04af..b2e663c150ed3e543b1188fbd9791371b21b7bd9 100644
+--- a/lib/l10n/app_localizations_hi.dart
++++ b/lib/l10n/app_localizations_hi.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsHi extends AppLocalizations {
+   AppLocalizationsHi([String locale = 'hi']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_hr.dart b/lib/l10n/app_localizations_hr.dart
+index 51a5aff5904f4e0b8880a324e3beea995bfbd226..55e1aa1ac04dfc5c20cc04125c9047743ab37d2c 100644
+--- a/lib/l10n/app_localizations_hr.dart
++++ b/lib/l10n/app_localizations_hr.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsHr extends AppLocalizations {
+   AppLocalizationsHr([String locale = 'hr']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_hu.dart b/lib/l10n/app_localizations_hu.dart
+index 8c47a6f27f09143ae816026e4fa0a83dd571136f..4ba54c1375f226548579251e56a487fa124c875e 100644
+--- a/lib/l10n/app_localizations_hu.dart
++++ b/lib/l10n/app_localizations_hu.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsHu extends AppLocalizations {
+   AppLocalizationsHu([String locale = 'hu']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_id.dart b/lib/l10n/app_localizations_id.dart
+index 7d366111faf780aaa033f77f0f815f269194467b..4cc04764da0dfb2e9007f499e9ac46e3ed22df48 100644
+--- a/lib/l10n/app_localizations_id.dart
++++ b/lib/l10n/app_localizations_id.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsId extends AppLocalizations {
+   AppLocalizationsId([String locale = 'id']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_it.dart b/lib/l10n/app_localizations_it.dart
+index 0bf95d3b811848b677a79a67ba3ea87872c3d0bf..4aed24a6f555f22484c23c2a7ae7621d50305be5 100644
+--- a/lib/l10n/app_localizations_it.dart
++++ b/lib/l10n/app_localizations_it.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsIt extends AppLocalizations {
+   AppLocalizationsIt([String locale = 'it']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ja.dart b/lib/l10n/app_localizations_ja.dart
+index 001fbd8dbd03262fba78c183302b5e585193bdbb..d945a64fae0b743afc93ab1acded47224f70e4b6 100644
+--- a/lib/l10n/app_localizations_ja.dart
++++ b/lib/l10n/app_localizations_ja.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsJa extends AppLocalizations {
+   AppLocalizationsJa([String locale = 'ja']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_kk.dart b/lib/l10n/app_localizations_kk.dart
+index ff1aa45ef590c2b419d3f17e80281ca7353f6f1f..6f1b6abf5275cc5c8d136a849efd62aeddeea2ee 100644
+--- a/lib/l10n/app_localizations_kk.dart
++++ b/lib/l10n/app_localizations_kk.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsKk extends AppLocalizations {
+   AppLocalizationsKk([String locale = 'kk']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_kn.dart b/lib/l10n/app_localizations_kn.dart
+index 93a019ec3f98479ba99ebbb54576c9c07a624a05..1a1b295a649d38c95b646a947dd029d9592fc0aa 100644
+--- a/lib/l10n/app_localizations_kn.dart
++++ b/lib/l10n/app_localizations_kn.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsKn extends AppLocalizations {
+   AppLocalizationsKn([String locale = 'kn']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ko.dart b/lib/l10n/app_localizations_ko.dart
+index 4732bf8aac70eb1acd3e5b8f736108d2531990ea..fcc9c2b8bcc24c24fb11af6190bec45e1f77de71 100644
+--- a/lib/l10n/app_localizations_ko.dart
++++ b/lib/l10n/app_localizations_ko.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsKo extends AppLocalizations {
+   AppLocalizationsKo([String locale = 'ko']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => '필러';
+diff --git a/lib/l10n/app_localizations_lt.dart b/lib/l10n/app_localizations_lt.dart
+index 8aaac96caa021cf5e6bb7bc1dcfa477b4389da34..4891ceafc3107521a52e738bd2eef36f09f84014 100644
+--- a/lib/l10n/app_localizations_lt.dart
++++ b/lib/l10n/app_localizations_lt.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsLt extends AppLocalizations {
+   AppLocalizationsLt([String locale = 'lt']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_lv.dart b/lib/l10n/app_localizations_lv.dart
+index 503998ec871a0f6f4efcd26acc52adbc559850c6..0923a0655bea1d2a796852159b5c06df40b85342 100644
+--- a/lib/l10n/app_localizations_lv.dart
++++ b/lib/l10n/app_localizations_lv.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsLv extends AppLocalizations {
+   AppLocalizationsLv([String locale = 'lv']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_mk.dart b/lib/l10n/app_localizations_mk.dart
+index f8b4ca37da3e4d29c99d6e42d365a09e08817e9d..667efe856c1cc14472a74c20d52855cb334a86e1 100644
+--- a/lib/l10n/app_localizations_mk.dart
++++ b/lib/l10n/app_localizations_mk.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsMk extends AppLocalizations {
+   AppLocalizationsMk([String locale = 'mk']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ml.dart b/lib/l10n/app_localizations_ml.dart
+index 575c41c63bb295bbc7f9122558bdce37b0ef2aae..de76de9995a60ef6877bd31c9e455c8614b2ee46 100644
+--- a/lib/l10n/app_localizations_ml.dart
++++ b/lib/l10n/app_localizations_ml.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsMl extends AppLocalizations {
+   AppLocalizationsMl([String locale = 'ml']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_mn.dart b/lib/l10n/app_localizations_mn.dart
+index 403007ca61c6ae4aec2f6b1911dedc77d54a36b3..42aa988e86b3df4b5f75f7dd83ada4fed80d8746 100644
+--- a/lib/l10n/app_localizations_mn.dart
++++ b/lib/l10n/app_localizations_mn.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsMn extends AppLocalizations {
+   AppLocalizationsMn([String locale = 'mn']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_nb.dart b/lib/l10n/app_localizations_nb.dart
+index 4201bad550b6b5f87447a9f8b64a359f187ddf23..c8de17e1124f815dfc6ce31aabf3c606fa913fad 100644
+--- a/lib/l10n/app_localizations_nb.dart
++++ b/lib/l10n/app_localizations_nb.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsNb extends AppLocalizations {
+   AppLocalizationsNb([String locale = 'nb']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_nl.dart b/lib/l10n/app_localizations_nl.dart
+index 9f6471ba4b0063b17754584bd2382879ef4c4e69..16a17119258c93697a2a5ae599e68a9da00e4a63 100644
+--- a/lib/l10n/app_localizations_nl.dart
++++ b/lib/l10n/app_localizations_nl.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsNl extends AppLocalizations {
+   AppLocalizationsNl([String locale = 'nl']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_pa.dart b/lib/l10n/app_localizations_pa.dart
+index 601d9baf4ea37c022118792af94c11f007a6b2b8..08b4010131661cf70f2102822f2ae0e0e0c2d298 100644
+--- a/lib/l10n/app_localizations_pa.dart
++++ b/lib/l10n/app_localizations_pa.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsPa extends AppLocalizations {
+   AppLocalizationsPa([String locale = 'pa']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_pl.dart b/lib/l10n/app_localizations_pl.dart
+index 4de65762d3c07e58129f66fed2c94e7edfa0297f..1e8861cacff949c563a334e3e29ea1257d6414b1 100644
+--- a/lib/l10n/app_localizations_pl.dart
++++ b/lib/l10n/app_localizations_pl.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsPl extends AppLocalizations {
+   AppLocalizationsPl([String locale = 'pl']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_pt.dart b/lib/l10n/app_localizations_pt.dart
+index 9b64cfcf9f4937c1285eb2947bb3be1d76764639..6e782837dd21dcc3f7cb629bf87474b95c65cc0d 100644
+--- a/lib/l10n/app_localizations_pt.dart
++++ b/lib/l10n/app_localizations_pt.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsPt extends AppLocalizations {
+   AppLocalizationsPt([String locale = 'pt']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+@@ -18433,7 +18433,7 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
+   AppLocalizationsPtBr() : super('pt_BR');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+@@ -33659,7 +33659,7 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
+   AppLocalizationsPtPt() : super('pt_PT');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Não canónico';
+diff --git a/lib/l10n/app_localizations_ro.dart b/lib/l10n/app_localizations_ro.dart
+index c750fe7932085aec708509e9a3cf48a48f068a36..dc2b49f9db2bca594d814ed69c8d5ae1fb3ac3f7 100644
+--- a/lib/l10n/app_localizations_ro.dart
++++ b/lib/l10n/app_localizations_ro.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsRo extends AppLocalizations {
+   AppLocalizationsRo([String locale = 'ro']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ru.dart b/lib/l10n/app_localizations_ru.dart
+index eec2974be903b8100d98b2fc1675e355ef12f146..6ab67f4f08fbce958acbfde445882e5e6cb7bf0d 100644
+--- a/lib/l10n/app_localizations_ru.dart
++++ b/lib/l10n/app_localizations_ru.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
+   AppLocalizationsRu([String locale = 'ru']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_si.dart b/lib/l10n/app_localizations_si.dart
+index be9986d47a8bd9ff455392bcc1e82a30ba040d1a..f0181984a2543dd098339f3b582ddfa3b4ca4b04 100644
+--- a/lib/l10n/app_localizations_si.dart
++++ b/lib/l10n/app_localizations_si.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSi extends AppLocalizations {
+   AppLocalizationsSi([String locale = 'si']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_sk.dart b/lib/l10n/app_localizations_sk.dart
+index 30ca3211942993d0465f3824e4b7c6c899adf150..dbef7131c8b6549b4bbcc407f8b3f5c6d66270c0 100644
+--- a/lib/l10n/app_localizations_sk.dart
++++ b/lib/l10n/app_localizations_sk.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSk extends AppLocalizations {
+   AppLocalizationsSk([String locale = 'sk']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_sl.dart b/lib/l10n/app_localizations_sl.dart
+index 4af5b25c0e8eec5088152c81c0341157c9f814ec..fb4b49d3563a07125e7481f5273c15f8011f82fa 100644
+--- a/lib/l10n/app_localizations_sl.dart
++++ b/lib/l10n/app_localizations_sl.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSl extends AppLocalizations {
+   AppLocalizationsSl([String locale = 'sl']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_sq.dart b/lib/l10n/app_localizations_sq.dart
+index bb32c267a1b4639c20ec723e2d3599dc1e32b29c..4663c926b607f145eb70cfd69baa9f213228ac23 100644
+--- a/lib/l10n/app_localizations_sq.dart
++++ b/lib/l10n/app_localizations_sq.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSq extends AppLocalizations {
+   AppLocalizationsSq([String locale = 'sq']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_sr.dart b/lib/l10n/app_localizations_sr.dart
+index 4894ced4e2726929e999454cb10bcc6e9900b4aa..d49368851c8c9b21e2fb94b86276f0eecde82520 100644
+--- a/lib/l10n/app_localizations_sr.dart
++++ b/lib/l10n/app_localizations_sr.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSr extends AppLocalizations {
+   AppLocalizationsSr([String locale = 'sr']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Филер';
+diff --git a/lib/l10n/app_localizations_sv.dart b/lib/l10n/app_localizations_sv.dart
+index 5637af73b13018ca3424fb9d74f26939e640277a..a92eb357593dc79028cbbead72c8fb97a35cb0f1 100644
+--- a/lib/l10n/app_localizations_sv.dart
++++ b/lib/l10n/app_localizations_sv.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSv extends AppLocalizations {
+   AppLocalizationsSv([String locale = 'sv']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Fyllmedel';
+diff --git a/lib/l10n/app_localizations_sw.dart b/lib/l10n/app_localizations_sw.dart
+index bc0d6a568ee9780486352a8e77c2eade18c9c843..204ea3ea8c0fc704a4af6de8fbade60f42f82c60 100644
+--- a/lib/l10n/app_localizations_sw.dart
++++ b/lib/l10n/app_localizations_sw.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsSw extends AppLocalizations {
+   AppLocalizationsSw([String locale = 'sw']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_ta.dart b/lib/l10n/app_localizations_ta.dart
+index a998c9f8c6e2b1c9cfd50295cfe8aee631823ef3..495f1e74401a3b110ff17fd04deb152800f18c6c 100644
+--- a/lib/l10n/app_localizations_ta.dart
++++ b/lib/l10n/app_localizations_ta.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsTa extends AppLocalizations {
+   AppLocalizationsTa([String locale = 'ta']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_te.dart b/lib/l10n/app_localizations_te.dart
+index be514b39bc791f92ad2155e1d8d91a96dd9fc5ac..a9149ff56dce46176d7c40d4098f390a528313e4 100644
+--- a/lib/l10n/app_localizations_te.dart
++++ b/lib/l10n/app_localizations_te.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsTe extends AppLocalizations {
+   AppLocalizationsTe([String locale = 'te']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_th.dart b/lib/l10n/app_localizations_th.dart
+index 8a548388b5299b385d23375733f124c60e010088..8051d199f6765a008556b25b7dd26347b1526d5e 100644
+--- a/lib/l10n/app_localizations_th.dart
++++ b/lib/l10n/app_localizations_th.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsTh extends AppLocalizations {
+   AppLocalizationsTh([String locale = 'th']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_tl.dart b/lib/l10n/app_localizations_tl.dart
+index 9b8e48531ca4f07cab50a5f3a93e8917c60c06a0..7c76d616bb99e1ae58bb7a5b3c6550f79b9258aa 100644
+--- a/lib/l10n/app_localizations_tl.dart
++++ b/lib/l10n/app_localizations_tl.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsTl extends AppLocalizations {
+   AppLocalizationsTl([String locale = 'tl']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_tr.dart b/lib/l10n/app_localizations_tr.dart
+index de034bb0841269a6a2f007a7d681329e5c8094d7..e03a44a56aa5f4ec5b8c3bf99d6205a686803610 100644
+--- a/lib/l10n/app_localizations_tr.dart
++++ b/lib/l10n/app_localizations_tr.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsTr extends AppLocalizations {
+   AppLocalizationsTr([String locale = 'tr']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filtre';
+diff --git a/lib/l10n/app_localizations_ug.dart b/lib/l10n/app_localizations_ug.dart
+index b0583b1a9218bded4a34aa665de1fe61a8f924fc..89f2583800203cee8de015b5aee22a4e9118fd51 100644
+--- a/lib/l10n/app_localizations_ug.dart
++++ b/lib/l10n/app_localizations_ug.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsUg extends AppLocalizations {
+   AppLocalizationsUg([String locale = 'ug']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_uk.dart b/lib/l10n/app_localizations_uk.dart
+index c70601bc9ecda526a8dcedbcb9c34298a8ba7b95..4450758d74988fe4858136508c165aed070ba123 100644
+--- a/lib/l10n/app_localizations_uk.dart
++++ b/lib/l10n/app_localizations_uk.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsUk extends AppLocalizations {
+   AppLocalizationsUk([String locale = 'uk']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_vi.dart b/lib/l10n/app_localizations_vi.dart
+index 7e8dcd04e7a0322ff9ae166ceaf5ffc5b55912e6..1bbf5354bcdf72ed824f500c854a81138eefc4aa 100644
+--- a/lib/l10n/app_localizations_vi.dart
++++ b/lib/l10n/app_localizations_vi.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsVi extends AppLocalizations {
+   AppLocalizationsVi([String locale = 'vi']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+diff --git a/lib/l10n/app_localizations_yue.dart b/lib/l10n/app_localizations_yue.dart
+index 8caf61cb50933d6b04c43163c496bde81010e710..d3c6705ce9eb022667501510e6553b9f0db91576 100644
+--- a/lib/l10n/app_localizations_yue.dart
++++ b/lib/l10n/app_localizations_yue.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsYue extends AppLocalizations {
+   AppLocalizationsYue([String locale = 'yue']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => 'Filler';
+@@ -17991,7 +17991,7 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
+   AppLocalizationsYueCn() : super('yue_CN');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerPending => '待办的';
+@@ -25396,7 +25396,7 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
+   AppLocalizationsYueHk() : super('yue_HK');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerPending => '待辦的';
+diff --git a/lib/l10n/app_localizations_zh.dart b/lib/l10n/app_localizations_zh.dart
+index 21005104ea0d7169a2644b961b113e83f8019000..b4313570ccb346e86bbf376a29320e7239d44314 100644
+--- a/lib/l10n/app_localizations_zh.dart
++++ b/lib/l10n/app_localizations_zh.dart
+@@ -10,7 +10,7 @@ class AppLocalizationsZh extends AppLocalizations {
+   AppLocalizationsZh([String locale = 'zh']) : super(locale);
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerFiller => '原创剧情';
+@@ -17518,7 +17518,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
+   AppLocalizationsZhHant() : super('zh_Hant');
+ 
+   @override
+-  String get appTitle => 'Moonfin';
++  String get appTitle => 'SOULFLIX';
+ 
+   @override
+   String get animeMarkerPending => '待辦的';
+diff --git a/lib/l10n/app_lt.arb b/lib/l10n/app_lt.arb
+index 75f02dbe4e95d99810bc0a9faed88bfb08532e76..ce89893dc3b28199f59da744e5df875cd6eedbfb 100644
+--- a/lib/l10n/app_lt.arb
++++ b/lib/l10n/app_lt.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "lt",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_lv.arb b/lib/l10n/app_lv.arb
+index 68a0488cb1839f8781deb3c4264e03f5d3c0b945..750342a6bc121faa73e20f581e80af3766fd78dd 100644
+--- a/lib/l10n/app_lv.arb
++++ b/lib/l10n/app_lv.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "lv",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_mk.arb b/lib/l10n/app_mk.arb
+index 0751ebff1b04f1d1ff434581df74cfe7c8de0c7a..55c24a6f183b2be7f28445ccd371b7857281262d 100644
+--- a/lib/l10n/app_mk.arb
++++ b/lib/l10n/app_mk.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "mk",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ml.arb b/lib/l10n/app_ml.arb
+index 63462c6d2090d3581efd70bf0df91a3f548abbd6..00ca2d2725f33a4832758699eafcc9f5fa192e7d 100644
+--- a/lib/l10n/app_ml.arb
++++ b/lib/l10n/app_ml.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ml",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_mn.arb b/lib/l10n/app_mn.arb
+index aa9bfdc54c011462945f06e1ab7bdc0ab3425874..bca61fc1c99099255c46cae11f63e3d72b299438 100644
+--- a/lib/l10n/app_mn.arb
++++ b/lib/l10n/app_mn.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "mn",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_nb.arb b/lib/l10n/app_nb.arb
+index 0113df8f8ca785f304ef1b5cea72dbddf2f8ee28..2c6b30b901e87995a16e59e7dfdb3c3ccc0e806f 100644
+--- a/lib/l10n/app_nb.arb
++++ b/lib/l10n/app_nb.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "nb",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_nl.arb b/lib/l10n/app_nl.arb
+index 000600cb0fe17a8b5270b8aaea622fba246ea414..41c4a532a3506689edb04fd72a6f60d0c9a50a7f 100644
+--- a/lib/l10n/app_nl.arb
++++ b/lib/l10n/app_nl.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "nl",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_pa.arb b/lib/l10n/app_pa.arb
+index 4423e466889159d1e3e0a9cd906a7c9eb3e877bf..63f0d466318f4cf7ef5fc059091ea9015dbeb47c 100644
+--- a/lib/l10n/app_pa.arb
++++ b/lib/l10n/app_pa.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "pa",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_pl.arb b/lib/l10n/app_pl.arb
+index 119d814a75780ba91c3df1693a50112199562400..3e476dd3ed6ade26b2e66e46244dccbb692bf9c3 100644
+--- a/lib/l10n/app_pl.arb
++++ b/lib/l10n/app_pl.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "pl",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_pt.arb b/lib/l10n/app_pt.arb
+index 4e91df0dfff2691ba5314b8210eb01f5ed61ce77..9fe534b6144d62e1ef0404d34d97223b5a42c633 100644
+--- a/lib/l10n/app_pt.arb
++++ b/lib/l10n/app_pt.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "pt",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_pt_BR.arb b/lib/l10n/app_pt_BR.arb
+index fe4ea05ba98446d9858efb11fe5499914042d942..bee4e11a9859086596bc6aa546d00b6009288488 100644
+--- a/lib/l10n/app_pt_BR.arb
++++ b/lib/l10n/app_pt_BR.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "pt_BR",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_pt_PT.arb b/lib/l10n/app_pt_PT.arb
+index 8dc3dfeaecf0a742863b931111ab75e37f27d62e..7a29ffb1c5921834a784857c97df56a7874cea4d 100644
+--- a/lib/l10n/app_pt_PT.arb
++++ b/lib/l10n/app_pt_PT.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "pt_PT",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ro.arb b/lib/l10n/app_ro.arb
+index 747d850acb7d87b14d56d742d00a4ee104db7184..bb4aa91a2a65648d76e1b99de9af572a5c7e752c 100644
+--- a/lib/l10n/app_ro.arb
++++ b/lib/l10n/app_ro.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ro",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ru.arb b/lib/l10n/app_ru.arb
+index b4fa7cb0b17ba587fbf9f6f9e2d72025c0b4a702..b9219d30f86e4eb4dfd8b2bd9ded109b9f73d392 100644
+--- a/lib/l10n/app_ru.arb
++++ b/lib/l10n/app_ru.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ru",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_si.arb b/lib/l10n/app_si.arb
+index 40e59c5da882237e3719925241b64010e6917a2e..3769314e0e27a5f32b62f4b5c033053105c50280 100644
+--- a/lib/l10n/app_si.arb
++++ b/lib/l10n/app_si.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "si",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sk.arb b/lib/l10n/app_sk.arb
+index 906a029a27a60e814f685797c53ca9dc39bca077..0d2bbd186ef36ec14312c3a60d2db5d3059f2aec 100644
+--- a/lib/l10n/app_sk.arb
++++ b/lib/l10n/app_sk.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sk",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sl.arb b/lib/l10n/app_sl.arb
+index f18fbdd840b06250dafc8fd965f66923b6f51abd..948c1351eaa5acc8db08a9c0b313d40d92f9c225 100644
+--- a/lib/l10n/app_sl.arb
++++ b/lib/l10n/app_sl.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sl",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sq.arb b/lib/l10n/app_sq.arb
+index f1d856bf37b58f0eea5f01d60e1bd30943261d51..fd32c41c0742a705dfaa763b4aab6b02916f3413 100644
+--- a/lib/l10n/app_sq.arb
++++ b/lib/l10n/app_sq.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sq",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sr.arb b/lib/l10n/app_sr.arb
+index d887006df0d6d7d6ac48378e883b0d2cae46561e..2e77b3805dd514b70f2c72c3335485cfb8c63e34 100644
+--- a/lib/l10n/app_sr.arb
++++ b/lib/l10n/app_sr.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sr",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sv.arb b/lib/l10n/app_sv.arb
+index e47e50b23b594660931bacf475a38882e3ab0efd..0cf52703e4ad0081ac41c6a22d7de2940c86b519 100644
+--- a/lib/l10n/app_sv.arb
++++ b/lib/l10n/app_sv.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sv",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_sw.arb b/lib/l10n/app_sw.arb
+index 6b00bbf8a5ad43b3fa9a7a65b1bad9fc701d36df..13bb3a03cc6782ec38224e303a122539afd2ca2b 100644
+--- a/lib/l10n/app_sw.arb
++++ b/lib/l10n/app_sw.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "sw",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ta.arb b/lib/l10n/app_ta.arb
+index e6ede5b6ae6369e7bb0f02f039337cc78a4aaded..aa056f40098008ae20e8b763e2c3bfc62910ab07 100644
+--- a/lib/l10n/app_ta.arb
++++ b/lib/l10n/app_ta.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ta",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_te.arb b/lib/l10n/app_te.arb
+index f52f2200c48c35b447b547df502c94a3adb8cbae..e00917b2a6f786015b4532d4b325aec0240ca5f5 100644
+--- a/lib/l10n/app_te.arb
++++ b/lib/l10n/app_te.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "te",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_th.arb b/lib/l10n/app_th.arb
+index d86de0094f4ae17c64d70b1f4433320f5d069560..423d401e707e2aa4f99b355d022da0e533d0d753 100644
+--- a/lib/l10n/app_th.arb
++++ b/lib/l10n/app_th.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "th",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_tl.arb b/lib/l10n/app_tl.arb
+index c43742587080288d44c123f1fa1121c958c1e0ac..b21a9108ed568e833230d6ef50566f86d84ab587 100644
+--- a/lib/l10n/app_tl.arb
++++ b/lib/l10n/app_tl.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "tl",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_tr.arb b/lib/l10n/app_tr.arb
+index a5ca6c7017078290834cdaf4944d0ca8c7ad6829..213e75243ca559a41faa63d74f34f13583967684 100644
+--- a/lib/l10n/app_tr.arb
++++ b/lib/l10n/app_tr.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "tr",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_ug.arb b/lib/l10n/app_ug.arb
+index 21e362a73062eb57ce1589438011d4e30fed19b0..2571951b87de05cb46446a67c2f2444e119ff047 100644
+--- a/lib/l10n/app_ug.arb
++++ b/lib/l10n/app_ug.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "ug",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_uk.arb b/lib/l10n/app_uk.arb
+index e1a7a83a0bf40a182c3aa2e1e556fe01dfae2978..231649a025b69402d52ef0f06099339dc309bdcc 100644
+--- a/lib/l10n/app_uk.arb
++++ b/lib/l10n/app_uk.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "uk",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_vi.arb b/lib/l10n/app_vi.arb
+index c1c10b9ebcd75da257cf4536e7a1104f14aa61c1..08eb9ff93c9ecabac516fb31ed6f2d4cbbae919a 100644
+--- a/lib/l10n/app_vi.arb
++++ b/lib/l10n/app_vi.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "vi",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_yue.arb b/lib/l10n/app_yue.arb
+index 01890c528e7a9256b811550741b48535d64782ac..bd0c80793c9b597d23b86ced733ac061b4ba2163 100644
+--- a/lib/l10n/app_yue.arb
++++ b/lib/l10n/app_yue.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "yue",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_yue_CN.arb b/lib/l10n/app_yue_CN.arb
+index bcfc711891e3bb18f7a5bd067abdb7cfe27a6694..166ff27aad6dee66f9c5b4f52bab0f8d85322eff 100644
+--- a/lib/l10n/app_yue_CN.arb
++++ b/lib/l10n/app_yue_CN.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "yue_CN",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_yue_HK.arb b/lib/l10n/app_yue_HK.arb
+index 78cfad372d23d77aa7be58b5e06e1c28e990c939..ee47985c08f23114a95766bd4113d40476a04478 100644
+--- a/lib/l10n/app_yue_HK.arb
++++ b/lib/l10n/app_yue_HK.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "yue_HK",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_zh.arb b/lib/l10n/app_zh.arb
+index 16c6e9296f0000ef91b02751c6ef34ac065ccd2d..6af9164604801ff71cac8424a3cda061847971ff 100644
+--- a/lib/l10n/app_zh.arb
++++ b/lib/l10n/app_zh.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "zh",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/l10n/app_zh_Hant.arb b/lib/l10n/app_zh_Hant.arb
+index 31a682a8d2c5a7348b8d9086e2f829387b12b8e3..061fed35b389112c72aca991aed08430eed58e98 100644
+--- a/lib/l10n/app_zh_Hant.arb
++++ b/lib/l10n/app_zh_Hant.arb
+@@ -1,6 +1,6 @@
+ {
+     "@@locale": "zh_Hant",
+-    "appTitle": "Moonfin",
++    "appTitle": "SOULFLIX",
+     "@appTitle": {
+         "description": "The application title"
+     },
+diff --git a/lib/ui/screens/auth/server_select_screen.dart b/lib/ui/screens/auth/server_select_screen.dart
+index 225444d541aaa3a3cde6bcf97aa0f99dcdfce19a..d54e3fe050f452e347185fc81e55702b4724ac3a 100644
+--- a/lib/ui/screens/auth/server_select_screen.dart
++++ b/lib/ui/screens/auth/server_select_screen.dart
+@@ -550,7 +550,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+       footer: Padding(
+         padding: const EdgeInsets.only(top: 16),
+         child: Text(
+-          l10n.appVersionFooter(AppBeta.label(_deviceInfo.appVersion)),
++          l10n.versionValue(AppBeta.label(_deviceInfo.appVersion)),
+           style: Theme.of(
+             context,
+           ).textTheme.bodySmall?.copyWith(color: _loginForeground(0.4)),
+diff --git a/lib/ui/screens/settings/panel/about_category_screen.dart b/lib/ui/screens/settings/panel/about_category_screen.dart
+index aa5a0e7b2ccd3d26f5632f1f8bde92fe000e2337..a7e6e11d3b56308e7f510a58c197fcbd71daaa2a 100644
+--- a/lib/ui/screens/settings/panel/about_category_screen.dart
++++ b/lib/ui/screens/settings/panel/about_category_screen.dart
+@@ -1,5 +1,8 @@
+ part of '../settings_side_panel.dart';
+ 
++// SOULFLIX source code (GPL-3.0 requires offering it).
++const _soulflixSourceUrl = 'https://github.com/REPLACE_ME/soulflix-app';
++
+ class _AboutCategoryScreen extends StatelessWidget {
+   const _AboutCategoryScreen();
+ 
+@@ -40,10 +43,10 @@ class _AboutCategoryScreen extends StatelessWidget {
+               _TvSettingsListTile(
+                 leading: const Icon(Icons.code),
+                 title: Text(l10n.sourceCode),
+-                subtitle: Text(l10n.sourceCodeUrl),
++                subtitle: const Text(_soulflixSourceUrl),
+                 onTap: () => showQrOrLaunch(
+                   context,
+-                  url: 'https://github.com/Moonfin-Client/Moonfin-Core',
++                  url: _soulflixSourceUrl,
+                   title: l10n.sourceCode,
+                 ),
+               ),
+@@ -53,7 +56,7 @@ class _AboutCategoryScreen extends StatelessWidget {
+                 subtitle: Text(l10n.settingsReportAnIssueSubtitle),
+                 onTap: () => showQrOrLaunch(
+                   context,
+-                  url: 'https://github.com/Moonfin-Client/Moonfin-Core/issues',
++                  url: '$_soulflixSourceUrl/issues',
+                   title: l10n.settingsReportAnIssue,
+                 ),
+               ),
+@@ -105,6 +108,34 @@ class _AboutCategoryScreen extends StatelessWidget {
+               ),
+             ],
+           ),
++          const _SectionHeader('Credits'),
++          adaptiveListSection(
++            children: [
++              _TvSettingsListTile(
++                leading: const Icon(Icons.nightlight_round),
++                title: const Text('Built on Moonfin'),
++                subtitle: const Text(
++                  'SOULFLIX is a build of the open-source Moonfin app '
++                  '(GPL-3.0). Thank you to the Moonfin developers.',
++                ),
++                onTap: () => showQrOrLaunch(
++                  context,
++                  url: 'https://github.com/Moonfin-Client/Moonfin-Core',
++                  title: 'Moonfin',
++                ),
++              ),
++              _TvSettingsListTile(
++                leading: const Icon(Icons.dns_outlined),
++                title: const Text('Powered by Jellyfin'),
++                subtitle: const Text('The free software media system'),
++                onTap: () => showQrOrLaunch(
++                  context,
++                  url: 'https://jellyfin.org',
++                  title: 'Jellyfin',
++                ),
++              ),
++            ],
++          ),
+           _SectionHeader(l10n.settingsLegal),
+           adaptiveListSection(
+             children: [
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 834e82f3d4261e5f4ddb7f1498b2f68851108b39..5e22786bac48e092179f6c75db814ebf5391ef77 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -1,7 +1,7 @@
+ name: moonfin
+ description: "Moonfin - Jellyfin & Emby media client for mobile, tablet, and desktop"
+ publish_to: 'none'
+-version: 3.1.1+30000165
++version: 1.0.0+1
+ 
+ moonfin:
+   beta: false
+diff --git a/tvos/MoonfinTopShelf/Info.plist b/tvos/MoonfinTopShelf/Info.plist
+index 6d29b737e974ead08fcdf4980f984022e7b61155..d874302e3bc0444c283d409b429bbc7869e7f123 100644
+--- a/tvos/MoonfinTopShelf/Info.plist
++++ b/tvos/MoonfinTopShelf/Info.plist
+@@ -5,7 +5,7 @@
+ 	<key>CFBundleDevelopmentRegion</key>
+ 	<string>en</string>
+ 	<key>CFBundleDisplayName</key>
+-	<string>Moonfin Top Shelf</string>
++	<string>SOULFLIX Top Shelf</string>
+ 	<key>CFBundleExecutable</key>
+ 	<string>$(EXECUTABLE_NAME)</string>
+ 	<key>CFBundleIdentifier</key>
+diff --git a/tvos/MoonfinTopShelf/MoonfinTopShelf.entitlements b/tvos/MoonfinTopShelf/MoonfinTopShelf.entitlements
+index 3c80875024324987749ae5bd0f3c9f4ce0b26b52..ea5ab1f694dfd2145c1d5f796e51a59181d4ba94 100644
+--- a/tvos/MoonfinTopShelf/MoonfinTopShelf.entitlements
++++ b/tvos/MoonfinTopShelf/MoonfinTopShelf.entitlements
+@@ -4,7 +4,7 @@
+ <dict>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+-		<string>group.org.moonfin.app</string>
++		<string>group.com.hakeemharris.soulflix</string>
+ 	</array>
+ </dict>
+ </plist>
+diff --git a/tvos/MoonfinTopShelf/ServiceProvider.swift b/tvos/MoonfinTopShelf/ServiceProvider.swift
+index 89e81b0baac8d267fca6d811fc02c432c96dee03..c2bc883fc8e5f3dc75a10a8d8ec498542a82cd38 100644
+--- a/tvos/MoonfinTopShelf/ServiceProvider.swift
++++ b/tvos/MoonfinTopShelf/ServiceProvider.swift
+@@ -1,7 +1,7 @@
+ import TVServices
+ 
+ private enum TopShelfShared {
+-    static let appGroupIdentifier = "group.org.moonfin.app"
++    static let appGroupIdentifier = "group.com.hakeemharris.soulflix"
+     static let cacheFileName = "topshelf_cache.json"
+ 
+     static var cacheFileURL: URL? {
+diff --git a/tvos/Runner.xcodeproj/project.pbxproj b/tvos/Runner.xcodeproj/project.pbxproj
+index 16ab20a3c87841fefa3b9cbf36abccdc02a06827..9dbdde837c4aeafcf2cc52f0d0cc9d7e1e065828 100644
+--- a/tvos/Runner.xcodeproj/project.pbxproj
++++ b/tvos/Runner.xcodeproj/project.pbxproj
+@@ -701,7 +701,7 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SUPPORTED_PLATFORMS = "appletvsimulator appletvos";
+ 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+@@ -728,7 +728,7 @@
+ 					"@executable_path/../../Frameworks",
+ 				);
+ 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.topshelf;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.topshelf;
+ 				PRODUCT_NAME = MoonfinTopShelf;
+ 				SDKROOT = appletvos;
+ 				SKIP_INSTALL = YES;
+@@ -754,7 +754,7 @@
+ 					"@executable_path/../../Frameworks",
+ 				);
+ 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.topshelf;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.topshelf;
+ 				PRODUCT_NAME = MoonfinTopShelf;
+ 				SDKROOT = appletvos;
+ 				SKIP_INSTALL = YES;
+@@ -842,7 +842,7 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SUPPORTED_PLATFORMS = "appletvsimulator appletvos";
+ 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+@@ -924,7 +924,7 @@
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SUPPORTED_PLATFORMS = "appletvsimulator appletvos";
+ 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
+@@ -951,7 +951,7 @@
+ 					"@executable_path/../../Frameworks",
+ 				);
+ 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+-				PRODUCT_BUNDLE_IDENTIFIER = org.moonfin.app.topshelf;
++				PRODUCT_BUNDLE_IDENTIFIER = com.hakeemharris.soulflix.topshelf;
+ 				PRODUCT_NAME = MoonfinTopShelf;
+ 				SDKROOT = appletvos;
+ 				SKIP_INSTALL = YES;
+diff --git a/tvos/Runner/Info.plist b/tvos/Runner/Info.plist
+index c1b04c774466bf14e83c7986edf8672e656b72c6..2566413f4c8e22d26ad0fa8152e85a8b32dbe48d 100644
+--- a/tvos/Runner/Info.plist
++++ b/tvos/Runner/Info.plist
+@@ -22,7 +22,7 @@
+     <true/>
+   </dict>
+   <key>NSLocalNetworkUsageDescription</key>
+-  <string>Moonfin uses the local network to stream media from your server and to receive a client certificate from your phone when you add one on this device.</string>
++  <string>SOULFLIX uses the local network to stream media from your server and to receive a client certificate from your phone when you add one on this device.</string>
+   <key>NSUserActivityTypes</key>
+   <array>
+     <string>TVUserActivityTypeBrowsingChannelGuide</string>
+@@ -30,7 +30,7 @@
+   <key>CFBundleDevelopmentRegion</key>
+   <string>$(DEVELOPMENT_LANGUAGE)</string>
+   <key>CFBundleDisplayName</key>
+-  <string>Moonfin</string>
++  <string>SOULFLIX</string>
+   <key>CFBundleExecutable</key>
+   <string>$(EXECUTABLE_NAME)</string>
+   <key>CFBundleIdentifier</key>
+@@ -38,7 +38,7 @@
+   <key>CFBundleInfoDictionaryVersion</key>
+   <string>6.0</string>
+   <key>CFBundleName</key>
+-  <string>moonfin</string>
++  <string>SOULFLIX</string>
+   <key>CFBundlePackageType</key>
+   <string>APPL</string>
+   <key>CFBundleURLTypes</key>
+@@ -47,7 +47,7 @@
+       <key>CFBundleTypeRole</key>
+       <string>Viewer</string>
+       <key>CFBundleURLName</key>
+-      <string>org.moonfin.app</string>
++      <string>com.hakeemharris.soulflix</string>
+       <key>CFBundleURLSchemes</key>
+       <array>
+         <string>moonfin</string>
+diff --git a/tvos/Runner/Runner.entitlements b/tvos/Runner/Runner.entitlements
+index 3c80875024324987749ae5bd0f3c9f4ce0b26b52..ea5ab1f694dfd2145c1d5f796e51a59181d4ba94 100644
+--- a/tvos/Runner/Runner.entitlements
++++ b/tvos/Runner/Runner.entitlements
+@@ -4,7 +4,7 @@
+ <dict>
+ 	<key>com.apple.security.application-groups</key>
+ 	<array>
+-		<string>group.org.moonfin.app</string>
++		<string>group.com.hakeemharris.soulflix</string>
+ 	</array>
+ </dict>
+ </plist>
+diff --git a/tvos/Runner/TopShelfChannel.swift b/tvos/Runner/TopShelfChannel.swift
+index 0bd502efdf585e64ab9b63eb071deb6dc8f3d080..10693705b03f8b7b155f609f73f5663315fab52b 100644
+--- a/tvos/Runner/TopShelfChannel.swift
++++ b/tvos/Runner/TopShelfChannel.swift
+@@ -7,7 +7,7 @@ final class TopShelfChannel: NSObject {
+     private let channel: FlutterMethodChannel
+     private var pendingDeepLink: String?
+ 
+-    private static let appGroupIdentifier = "group.org.moonfin.app"
++    private static let appGroupIdentifier = "group.com.hakeemharris.soulflix"
+     private static let cacheFileName = "topshelf_cache.json"
+ 
+     init(messenger: FlutterBinaryMessenger) {
