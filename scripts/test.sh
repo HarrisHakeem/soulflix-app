@@ -77,13 +77,52 @@ main() {
     return 1
   fi
   run python3 scripts/apply_branding.py || return 1
-  # The server URL is compiled in (lib/soulflix/soulflix_lock.dart). It is
-  # passed here but not echoed, so it stays out of build-logs/.
   local url
   url=$(server_url) || return 1
-  (cd build && run flutter pub get &&
-    echo "== $(date '+%Y-%m-%d %H:%M:%S') flutter test --dart-define=SOULFLIX_SERVER_URL=<from branding/private.env>" &&
-    flutter test --dart-define=SOULFLIX_SERVER_URL="$url") || return 1
+  (cd build && run flutter pub get) || return 1
+
+  # SOULFLIX's own tests: whatever branding/tests holds (apply_branding copies
+  # it into build/test/).
+  local ours=() f
+  for f in branding/tests/*_test.dart; do
+    [ -e "$f" ] && ours+=("test/$(basename "$f")")
+  done
+  # (Also keeps "${ours[@]}" non-empty, which macOS's bash 3.2 needs under set -u.)
+  if [ "${#ours[@]}" -eq 0 ]; then
+    echo "no SOULFLIX tests in branding/tests"
+    return 1
+  fi
+
+  # Phase 1: upstream's suite without the define, so the app is unlocked and
+  # behaves as upstream (its own tests keep their meaning).
+  local upstream_tests=() rc=0
+  while IFS= read -r f; do
+    upstream_tests+=("$f")
+  done < <(cd build && find test -name '*_test.dart' | LC_ALL=C sort | while IFS= read -r t; do
+    skip=
+    for o in "${ours[@]}"; do [ "$t" = "$o" ] && skip=1; done
+    [ -z "$skip" ] && echo "$t"
+  done)
+  echo "== phase 1: upstream tests (${#upstream_tests[@]} files), no SOULFLIX_SERVER_URL"
+  if (cd build && run flutter test "${upstream_tests[@]}"); then
+    echo "== phase 1: PASS"
+  else
+    echo "== phase 1: FAIL"
+    rc=1
+  fi
+
+  # Phase 2: SOULFLIX's tests with the server URL compiled in
+  # (lib/soulflix/soulflix_lock.dart). The URL is passed but never echoed, so
+  # it stays out of build-logs/.
+  echo "== phase 2: SOULFLIX tests (${ours[*]}), SOULFLIX_SERVER_URL=<from branding/private.env>"
+  echo "== $(date '+%Y-%m-%d %H:%M:%S') flutter test --dart-define=SOULFLIX_SERVER_URL=<hidden> ${ours[*]}"
+  if (cd build && flutter test --dart-define=SOULFLIX_SERVER_URL="$url" "${ours[@]}"); then
+    echo "== phase 2: PASS"
+  else
+    echo "== phase 2: FAIL"
+    rc=1
+  fi
+  return "$rc"
 }
 
 if [ "${1:-}" = "--baseline" ]; then

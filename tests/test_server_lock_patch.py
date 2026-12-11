@@ -59,6 +59,17 @@ def test_generator_is_deterministic_and_matches_the_committed_patch():
     # Select Server hidden elsewhere; the router keeps other servers out.
     "+                if (!SoulflixLock.isLocked)",
     "+      if (!PlatformDetection.isWeb && !SoulflixLock.isLocked)",
+    # Locked, with nothing behind the sign in / user list: no Back button,
+    # Back closes the app on Android and is left to the system elsewhere.
+    "+  bool get _backLeavesApp =>",
+    "+    if (_backLeavesApp && !PlatformDetection.isAndroid) return child;",
+    "+      if (PlatformDetection.isAndroid) unawaited(SystemNavigator.pop());",
+    "+        if (!_backLeavesApp) ...[",
+    "+            if (!_backLeavesApp)",
+    "+      if (!PlatformDetection.isAndroid) return _buildContent(context);",
+    # dart format style for the hidden Select Server buttons.
+    "+                if (!SoulflixLock.isLocked)\n+                  _pillButton(",
+    "+            if (!SoulflixLock.isLocked)\n+              TextButton(",
     "+    if (_authRoutes.contains(path)) return _soulflixLockedAuthRedirect(state);",
     "+  if (path == Destinations.embyConnect || path == Destinations.plexSignIn) {",
     # Session limit.
@@ -107,9 +118,28 @@ def test_login_test_has_the_required_cases():
     assert "User is at their maximum number of sessions" in text
 
 
-def test_test_sh_passes_the_server_url_define():
+def test_test_sh_runs_upstream_unlocked_and_soulflix_tests_locked():
     text = (REPO / "scripts/test.sh").read_text()
-    assert "--dart-define=SOULFLIX_SERVER_URL=" in text
+    phase1 = text.index("# Phase 1:")
+    phase2 = text.index("# Phase 2:")
+    # Upstream's suite runs without the define, SOULFLIX's own tests with it.
+    assert 'run flutter test "${upstream_tests[@]}"' in text[phase1:phase2]
+    assert "--dart-define" not in text[phase1:phase2].split("\n# Phase 2:")[0].replace(
+        "no SOULFLIX_SERVER_URL", "")
+    assert 'flutter test --dart-define=SOULFLIX_SERVER_URL="$url" "${ours[@]}"' in text[phase2:]
+    assert 'ours+=("test/$(basename "$f")")' in text
+    # The URL is never echoed.
+    assert 'echo "$url"' not in text and "run flutter test --dart-define" not in text
+
+
+def test_shebang_scripts_are_executable_in_git():
+    import subprocess
+    out = subprocess.run(["git", "ls-files", "-s", "scripts/"], cwd=REPO,
+                         capture_output=True, text=True, check=True).stdout
+    modes = {line.split()[3]: line.split()[0] for line in out.splitlines()}
+    for rel, mode in modes.items():
+        if (REPO / rel).read_bytes().startswith(b"#!"):
+            assert mode == "100755", rel
 
 
 def _apply(tmp_path: Path) -> Path:
