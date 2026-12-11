@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,8 @@ from apply_branding import BrandingError, apply_branding, main  # noqa: E402
 
 FIXTURE = REPO / "tests" / "fixtures" / "mini_upstream"
 MINI_MAP = REPO / "tests" / "fixtures" / "mini_map.yaml"
-SECRET_URL = "https://secret-soulflix-test.invalid:8920"
+# Random per run, so the literal never exists in a tracked file.
+SECRET_URL = f"https://{uuid.uuid4().hex}.invalid:8920"
 
 
 def _git(cwd: Path, *args: str) -> str:
