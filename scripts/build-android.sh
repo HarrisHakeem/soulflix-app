@@ -120,7 +120,7 @@ ensure_signing_key() {
   local tmp_key="$SIGN_DIR/.soulflix-release.jks.tmp.$$"
   local tmp_props="$SIGN_DIR/.keystore.properties.tmp.$$"
   rm -f "$tmp_key" "$tmp_props"
-  trap 'rm -f "$tmp_key" "$tmp_props"' INT TERM
+  trap 'rm -f "$tmp_key" "$tmp_props"; exit 130' INT TERM
   local SOULFLIX_STORE_PW
   SOULFLIX_STORE_PW=$(random_password) || { rm -f "$tmp_key" "$tmp_props"; die "could not generate a password"; }
   export SOULFLIX_STORE_PW
