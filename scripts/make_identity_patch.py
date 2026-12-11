@@ -35,6 +35,8 @@ class PatchError(Exception):
 def edit(root: Path, rel: str, old: str, new: str, count: int | None = 1) -> None:
     """Replace `old` with `new` in root/rel. `count` = exact number of hits expected (None = 1+)."""
     p = root / rel
+    if not p.is_file():
+        raise PatchError(f"{rel}: file missing in upstream (edit anchor {old[:60]!r})")
     text = p.read_text()
     n = text.count(old)
     if (count is None and n == 0) or (count is not None and n != count):
