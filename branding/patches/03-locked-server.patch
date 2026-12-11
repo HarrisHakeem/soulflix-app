@@ -1,0 +1,1314 @@
+diff --git a/lib/auth/models/login_state.dart b/lib/auth/models/login_state.dart
+index a08b4550aa442e3754bce027e83d979b829bf318..9cf24f5f49bf5ca37bd69ae6b9b96b3dd0b80420 100644
+--- a/lib/auth/models/login_state.dart
++++ b/lib/auth/models/login_state.dart
+@@ -37,6 +37,12 @@ class SignInForbidden extends LoginState {
+   const SignInForbidden();
+ }
+ 
++/// SOULFLIX: Jellyfin refused the sign in because the account is already
++/// signed in on as many devices as its session limit allows.
++class TooManySessions extends LoginState {
++  const TooManySessions();
++}
++
+ class ApiClientError extends LoginState {
+   final String error;
+   final String? errorType;
+diff --git a/lib/auth/repositories/auth_repository.dart b/lib/auth/repositories/auth_repository.dart
+index 092305a32dd671cdb8bfc9b895ad6fbd39e73dc5..32c89e57b7fa1b8f96f37ee3bd19c2072b6f25a8 100644
+--- a/lib/auth/repositories/auth_repository.dart
++++ b/lib/auth/repositories/auth_repository.dart
+@@ -6,6 +6,7 @@ import 'package:server_core/server_core.dart';
+ import 'package:server_silo/server_silo.dart';
+ 
+ import '../../util/network_errors.dart';
++import '../../soulflix/soulflix_lock.dart';
+ import '../models/login_state.dart';
+ import '../models/user.dart';
+ import '../services/silo_household.dart';
+@@ -460,6 +461,11 @@ class AuthRepository {
+       _stateController.add(state);
+       return state;
+     }
++    // SOULFLIX: Jellyfin's session limit (a 403 like the rest, but with its
++    // own text) gets a message of its own on the locked server.
++    if (SoulflixLock.isMaxSessionsRefusal(e.response?.data)) {
++      return _emit(const TooManySessions());
++    }
+     if (isSignInForbidden(e)) {
+       const state = SignInForbidden();
+       _stateController.add(state);
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index d66d671fbb35dcc99f553cb95ce84213ed0cf335..9a61bf8d65a93abe4ad7ece7542a0c34cc078fb6 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -167,6 +167,10 @@
+   "@loginForbidden": {
+     "description": "Sign in error when the server refuses the account with a 403, which Jellyfin does for an access schedule, a lockout or a disabled account without saying which"
+   },
++  "signInTooManySessions": "Too many devices signed in — ask Soul",
++  "@signInTooManySessions": {
++    "description": "SOULFLIX sign in error when Jellyfin refuses the account because it is already signed in on as many devices as its session limit allows"
++  },
+   "quickConnectUnavailable": "QuickConnect unavailable: {detail}",
+   "@quickConnectUnavailable": {
+     "description": "Quick Connect generic error message",
+diff --git a/lib/l10n/app_en_GB.arb b/lib/l10n/app_en_GB.arb
+index 9b878cc65da27798d745d8111485a20bb04211c8..df75dc6e02ba6cc3a462a6cabe401f7872d6965f 100644
+--- a/lib/l10n/app_en_GB.arb
++++ b/lib/l10n/app_en_GB.arb
+@@ -12782,5 +12782,6 @@
+     "seerrDownloadFailed": "Download failed",
+     "@seerrDownloadFailed": {
+         "description": "Label on the Seerr download bar when the download client reports the download as failed"
+-    }
++    },
++    "signInTooManySessions": "Too many devices signed in — ask Soul"
+ }
+diff --git a/lib/l10n/app_localizations.dart b/lib/l10n/app_localizations.dart
+index 8e6f7545b4dd66a6594dd2f44da628a7b9148c11..e9eab62f96fd5395be494fbdd9ccd8d912a90521 100644
+--- a/lib/l10n/app_localizations.dart
++++ b/lib/l10n/app_localizations.dart
+@@ -436,6 +436,12 @@ abstract class AppLocalizations {
+   /// **'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.'**
+   String get loginForbidden;
+ 
++  /// SOULFLIX sign in error when Jellyfin refuses the account because it is already signed in on as many devices as its session limit allows
++  ///
++  /// In en, this message translates to:
++  /// **'Too many devices signed in — ask Soul'**
++  String get signInTooManySessions;
++
+   /// Quick Connect generic error message
+   ///
+   /// In en, this message translates to:
+diff --git a/lib/l10n/app_localizations_af.dart b/lib/l10n/app_localizations_af.dart
+index e7102a195bf889a9e17c114662244f620fbd59d1..11ee27e17e56027cbbf5acf4bf1a0851e56e4b7b 100644
+--- a/lib/l10n/app_localizations_af.dart
++++ b/lib/l10n/app_localizations_af.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsAf extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nie beskikbaar nie: $detail';
+diff --git a/lib/l10n/app_localizations_ar.dart b/lib/l10n/app_localizations_ar.dart
+index fa60a3f9e50102ecfd88b8a75e9c5ef59a5c64a1..65d2258903bfb61ae2a0dd8342c7fcf9399a7c62 100644
+--- a/lib/l10n/app_localizations_ar.dart
++++ b/lib/l10n/app_localizations_ar.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsAr extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect غير متاح: $detail';
+diff --git a/lib/l10n/app_localizations_be.dart b/lib/l10n/app_localizations_be.dart
+index dacab164c9c2e5fcf8126cc58f5fae3b20166549..ad853795575152805e3599e2bdf3260253168e85 100644
+--- a/lib/l10n/app_localizations_be.dart
++++ b/lib/l10n/app_localizations_be.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsBe extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недаступны: $detail';
+diff --git a/lib/l10n/app_localizations_bg.dart b/lib/l10n/app_localizations_bg.dart
+index f88cb2e73667f36da080eea2f28c264e8a593719..22ac7681967737a8bfdcd6e5d52a71bc2229c30f 100644
+--- a/lib/l10n/app_localizations_bg.dart
++++ b/lib/l10n/app_localizations_bg.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsBg extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect не е наличен: $detail';
+diff --git a/lib/l10n/app_localizations_bn.dart b/lib/l10n/app_localizations_bn.dart
+index c46aae614ba6a5122b7d625aac82407fe4902fb7..3e3e2a04e82874630395a326d3c3e6928170c67e 100644
+--- a/lib/l10n/app_localizations_bn.dart
++++ b/lib/l10n/app_localizations_bn.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsBn extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect অনুপলব্ধ: $detail';
+diff --git a/lib/l10n/app_localizations_ca.dart b/lib/l10n/app_localizations_ca.dart
+index 69cfda205d4efca768ed765af724046509a4791c..9f6f332aa1e22efbe1af79d71a22f7bb8b1cf603 100644
+--- a/lib/l10n/app_localizations_ca.dart
++++ b/lib/l10n/app_localizations_ca.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsCa extends AppLocalizations {
+   String get loginForbidden =>
+       'Aquest compte no pot iniciar sessió ara mateix. Pot ser que sigui fora del seu horari permès, o que estigui bloquejat o desactivat. Torna-ho a provar més tard o demana-ho a un administrador.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect no disponible: $detail';
+diff --git a/lib/l10n/app_localizations_cs.dart b/lib/l10n/app_localizations_cs.dart
+index 5b7544234e3b3de1db0d414e1b31e25c94bc9454..70fb7e8b95b2f1b2dbfdf6085b560cc4be6fcc64 100644
+--- a/lib/l10n/app_localizations_cs.dart
++++ b/lib/l10n/app_localizations_cs.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsCs extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect není k dispozici: $detail';
+diff --git a/lib/l10n/app_localizations_cy.dart b/lib/l10n/app_localizations_cy.dart
+index 6734519521169b60c094f862c8ded4d5414e38b0..1065f276f57c588ae7de3ec429e15b9d21dc9ef3 100644
+--- a/lib/l10n/app_localizations_cy.dart
++++ b/lib/l10n/app_localizations_cy.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsCy extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Nid yw QuickConnect ar gael: $detail';
+diff --git a/lib/l10n/app_localizations_da.dart b/lib/l10n/app_localizations_da.dart
+index 873997b21b4e62f6b6a92f5156eb27a0378afe29..467dad44e54c7dd94eeb4c28f7782457f8d9a3ee 100644
+--- a/lib/l10n/app_localizations_da.dart
++++ b/lib/l10n/app_localizations_da.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsDa extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect er ikke tilgængelig: $detail';
+diff --git a/lib/l10n/app_localizations_de.dart b/lib/l10n/app_localizations_de.dart
+index cf1d976d152fe998429d3195e1a4eb4dcc5f3cb3..2124801d61fdbdd844db643827d978361f806789 100644
+--- a/lib/l10n/app_localizations_de.dart
++++ b/lib/l10n/app_localizations_de.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsDe extends AppLocalizations {
+   String get loginForbidden =>
+       'Mit diesem Konto kann derzeit keine Anmeldung erfolgen. Möglicherweise liegt der Zeitpunkt außerhalb der zulässigen Nutzungszeiten, oder das Konto ist gesperrt beziehungsweise deaktiviert. Versuche es später noch einmal oder wende dich an einen Administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect nicht verfügbar: $detail';
+diff --git a/lib/l10n/app_localizations_el.dart b/lib/l10n/app_localizations_el.dart
+index 65747d044d2cafc224fd7f07ad701ebf99f2e91f..76133fbf8b2a74cff2c7753d7aae308619e8521d 100644
+--- a/lib/l10n/app_localizations_el.dart
++++ b/lib/l10n/app_localizations_el.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsEl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Το QuickConnect δεν είναι διαθέσιμο: $detail';
+diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
+index ea4f8300521291a722212bbf6994e37af83ccc54..b49968f10c485e30c147024b61cf46979c13c238 100644
+--- a/lib/l10n/app_localizations_en.dart
++++ b/lib/l10n/app_localizations_en.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect unavailable: $detail';
+@@ -30753,4 +30756,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+ 
+   @override
+   String get afterHoursCastStatic => 'Static';
++
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
+ }
+diff --git a/lib/l10n/app_localizations_eo.dart b/lib/l10n/app_localizations_eo.dart
+index 9919f5258c8efada6c89b194af3bc7f1436cba53..fb55c81e73ad65e3b0f587551d91b83ddccfa807 100644
+--- a/lib/l10n/app_localizations_eo.dart
++++ b/lib/l10n/app_localizations_eo.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsEo extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nedisponebla: $detail';
+diff --git a/lib/l10n/app_localizations_es.dart b/lib/l10n/app_localizations_es.dart
+index adefd6a9583afb75436d54e86378ac97e8f6dd67..395be8141d7b2900bdf2edee9bd0b246242250ab 100644
+--- a/lib/l10n/app_localizations_es.dart
++++ b/lib/l10n/app_localizations_es.dart
+@@ -133,6 +133,9 @@ class AppLocalizationsEs extends AppLocalizations {
+   String get loginForbidden =>
+       'Esta cuenta no puede ser registrada ahora mismo. Puede que sea una hora no permitida, esté bloqueada o deshabilitada. Inténtalo otra vez después o pregúntale a un administrador.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect no disponible: $detail';
+diff --git a/lib/l10n/app_localizations_et.dart b/lib/l10n/app_localizations_et.dart
+index 1e5eaf55e2ae5ee2ccaaeafe00a24977988ba15c..16386d025a0fbf3fd6626c86cb28052cc9de59a8 100644
+--- a/lib/l10n/app_localizations_et.dart
++++ b/lib/l10n/app_localizations_et.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsEt extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect pole saadaval: $detail';
+diff --git a/lib/l10n/app_localizations_fa.dart b/lib/l10n/app_localizations_fa.dart
+index f4d163ccd3bbc2654f293532b503cdbe4a7e3595..62f05115620d8ef89ad538ae23ba671ce8866b57 100644
+--- a/lib/l10n/app_localizations_fa.dart
++++ b/lib/l10n/app_localizations_fa.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsFa extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect در دسترس نیست: $detail';
+diff --git a/lib/l10n/app_localizations_fi.dart b/lib/l10n/app_localizations_fi.dart
+index 3adb6b63beeda33ed9b3c92d4b8ee38357b1d760..5bec73f3a308040864869485d175d2edcdecde62 100644
+--- a/lib/l10n/app_localizations_fi.dart
++++ b/lib/l10n/app_localizations_fi.dart
+@@ -130,6 +130,9 @@ class AppLocalizationsFi extends AppLocalizations {
+   String get loginForbidden =>
+       'Tällä tilillä ei voi kirjautua sisään tällä hetkellä. Se saattaa olla sallittujen käyttöaikojen ulkopuolella, lukittu tai poistettu käytöstä. Yritä myöhemmin uudelleen tai ota yhteyttä järjestelmänvalvojaan.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Pikayhdistys ei käytettävissä: $detail';
+diff --git a/lib/l10n/app_localizations_fr.dart b/lib/l10n/app_localizations_fr.dart
+index fe071821e35d476c0a26d5c471fef19e2810f73f..ac3919cab16709c24f22ac01b2e65743f42b1902 100644
+--- a/lib/l10n/app_localizations_fr.dart
++++ b/lib/l10n/app_localizations_fr.dart
+@@ -130,6 +130,9 @@ class AppLocalizationsFr extends AppLocalizations {
+   String get loginForbidden =>
+       'Impossible de se connecter avec ce compte pour le moment. Il est peut-être hors des horaires autorisés, verrouillé ou désactivé. Réessayez plus tard ou contactez un administrateur.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect indisponible : $detail';
+diff --git a/lib/l10n/app_localizations_gl.dart b/lib/l10n/app_localizations_gl.dart
+index ac32b6d27a913b23abbe99287fe707f92eac151b..837bab25a49b4a3bfd8d2f3e539307e9b3b27b07 100644
+--- a/lib/l10n/app_localizations_gl.dart
++++ b/lib/l10n/app_localizations_gl.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsGl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect non dispoñible: $detail';
+diff --git a/lib/l10n/app_localizations_he.dart b/lib/l10n/app_localizations_he.dart
+index 6a4ec196e59aa38889efe71fddfb6900a01ac2c6..3779af3720c730a6296f9418090ae6b5b2bef027 100644
+--- a/lib/l10n/app_localizations_he.dart
++++ b/lib/l10n/app_localizations_he.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsHe extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect אינו זמין: $detail';
+diff --git a/lib/l10n/app_localizations_hi.dart b/lib/l10n/app_localizations_hi.dart
+index b2e663c150ed3e543b1188fbd9791371b21b7bd9..37a6cb621d32a4c0f0757fd599f5a947c5fe9e94 100644
+--- a/lib/l10n/app_localizations_hi.dart
++++ b/lib/l10n/app_localizations_hi.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsHi extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect उपलब्ध नहीं: $detail';
+diff --git a/lib/l10n/app_localizations_hr.dart b/lib/l10n/app_localizations_hr.dart
+index 55e1aa1ac04dfc5c20cc04125c9047743ab37d2c..5d340fc1312c927c6e5186b4fe2c3e4ad88d02b9 100644
+--- a/lib/l10n/app_localizations_hr.dart
++++ b/lib/l10n/app_localizations_hr.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsHr extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nije dostupan: $detail';
+diff --git a/lib/l10n/app_localizations_hu.dart b/lib/l10n/app_localizations_hu.dart
+index 4ba54c1375f226548579251e56a487fa124c875e..96a1db3543bd12c4a65e57d4cbee0e29225adb2b 100644
+--- a/lib/l10n/app_localizations_hu.dart
++++ b/lib/l10n/app_localizations_hu.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsHu extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nem érhető el: $detail';
+diff --git a/lib/l10n/app_localizations_id.dart b/lib/l10n/app_localizations_id.dart
+index 4cc04764da0dfb2e9007f499e9ac46e3ed22df48..5f034895e79ef766dc14914ff090787e8f4dfc56 100644
+--- a/lib/l10n/app_localizations_id.dart
++++ b/lib/l10n/app_localizations_id.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsId extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect tidak tersedia: $detail';
+diff --git a/lib/l10n/app_localizations_it.dart b/lib/l10n/app_localizations_it.dart
+index 4aed24a6f555f22484c23c2a7ae7621d50305be5..c3a835665fd7dab0ea6e4e144240e5b661022c16 100644
+--- a/lib/l10n/app_localizations_it.dart
++++ b/lib/l10n/app_localizations_it.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsIt extends AppLocalizations {
+   String get loginForbidden =>
+       'Questo account non può effettuare l\'accesso al momento. Potrebbe essere soggetto a restrizioni orarie, bloccato o disabilitato. Riprova più tardi o contatta un amministratore.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect non disponibile: $detail';
+diff --git a/lib/l10n/app_localizations_ja.dart b/lib/l10n/app_localizations_ja.dart
+index d945a64fae0b743afc93ab1acded47224f70e4b6..92a0989b1a0d0e73ce23ebcf9de3efe01398141d 100644
+--- a/lib/l10n/app_localizations_ja.dart
++++ b/lib/l10n/app_localizations_ja.dart
+@@ -128,6 +128,9 @@ class AppLocalizationsJa extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect を利用できません: $detail';
+diff --git a/lib/l10n/app_localizations_kk.dart b/lib/l10n/app_localizations_kk.dart
+index 6f1b6abf5275cc5c8d136a849efd62aeddeea2ee..72057ef181482bc90454d7808e9bc027e4b07dba 100644
+--- a/lib/l10n/app_localizations_kk.dart
++++ b/lib/l10n/app_localizations_kk.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsKk extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect қолжетімсіз: $detail';
+diff --git a/lib/l10n/app_localizations_kn.dart b/lib/l10n/app_localizations_kn.dart
+index 1a1b295a649d38c95b646a947dd029d9592fc0aa..ae3e1548e317e92d9e87ee334491afddc869f605 100644
+--- a/lib/l10n/app_localizations_kn.dart
++++ b/lib/l10n/app_localizations_kn.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsKn extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ಲಭ್ಯವಿಲ್ಲ: $detail';
+diff --git a/lib/l10n/app_localizations_ko.dart b/lib/l10n/app_localizations_ko.dart
+index fcc9c2b8bcc24c24fb11af6190bec45e1f77de71..47715f3ca18b0d2327f3b87409c67968a76da8a0 100644
+--- a/lib/l10n/app_localizations_ko.dart
++++ b/lib/l10n/app_localizations_ko.dart
+@@ -126,6 +126,9 @@ class AppLocalizationsKo extends AppLocalizations {
+   String get loginForbidden =>
+       '지금은 이 계정으로 로그인할 수 없습니다. 허용된 시간이 아니거나 계정이 잠겼거나 비활성화되었을 수 있습니다. 나중에 다시 시도하거나 관리자에게 문의하세요.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect를 사용할 수 없습니다: $detail';
+diff --git a/lib/l10n/app_localizations_lt.dart b/lib/l10n/app_localizations_lt.dart
+index 4891ceafc3107521a52e738bd2eef36f09f84014..d4beede2bf7561b736aa80915e5b8c3e9f246eda 100644
+--- a/lib/l10n/app_localizations_lt.dart
++++ b/lib/l10n/app_localizations_lt.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsLt extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nepasiekiamas: $detail';
+diff --git a/lib/l10n/app_localizations_lv.dart b/lib/l10n/app_localizations_lv.dart
+index 0923a0655bea1d2a796852159b5c06df40b85342..707a59149c93aa7f0b83e92840a89f11893988d8 100644
+--- a/lib/l10n/app_localizations_lv.dart
++++ b/lib/l10n/app_localizations_lv.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsLv extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nav pieejams: $detail';
+diff --git a/lib/l10n/app_localizations_mk.dart b/lib/l10n/app_localizations_mk.dart
+index 667efe856c1cc14472a74c20d52855cb334a86e1..f92b7b45f4f67e792f62a4c01f3a9ae32390aff1 100644
+--- a/lib/l10n/app_localizations_mk.dart
++++ b/lib/l10n/app_localizations_mk.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsMk extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect е недостапен: $detail';
+diff --git a/lib/l10n/app_localizations_ml.dart b/lib/l10n/app_localizations_ml.dart
+index de76de9995a60ef6877bd31c9e455c8614b2ee46..33b7b595a66a1302561d945288afa784443da8bc 100644
+--- a/lib/l10n/app_localizations_ml.dart
++++ b/lib/l10n/app_localizations_ml.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsMl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ലഭ്യമല്ല: $detail';
+diff --git a/lib/l10n/app_localizations_mn.dart b/lib/l10n/app_localizations_mn.dart
+index 42aa988e86b3df4b5f75f7dd83ada4fed80d8746..013bd3f87cd7b1a6ffa597b701f96d8d11e6026d 100644
+--- a/lib/l10n/app_localizations_mn.dart
++++ b/lib/l10n/app_localizations_mn.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsMn extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect боломжгүй: $detail';
+diff --git a/lib/l10n/app_localizations_nb.dart b/lib/l10n/app_localizations_nb.dart
+index c8de17e1124f815dfc6ce31aabf3c606fa913fad..e628c4c132bb03431bb6db59b0fd130faa106a53 100644
+--- a/lib/l10n/app_localizations_nb.dart
++++ b/lib/l10n/app_localizations_nb.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsNb extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hurtigkobling er utilgjengelig: $detail';
+diff --git a/lib/l10n/app_localizations_nl.dart b/lib/l10n/app_localizations_nl.dart
+index 16a17119258c93697a2a5ae599e68a9da00e4a63..48b7f85e980ef078252f50944353732f90b7f9a7 100644
+--- a/lib/l10n/app_localizations_nl.dart
++++ b/lib/l10n/app_localizations_nl.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsNl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect niet beschikbaar: $detail';
+diff --git a/lib/l10n/app_localizations_pa.dart b/lib/l10n/app_localizations_pa.dart
+index 08b4010131661cf70f2102822f2ae0e0e0c2d298..bffb8ff93068db9040ce71fdd635b1ebecd6d07f 100644
+--- a/lib/l10n/app_localizations_pa.dart
++++ b/lib/l10n/app_localizations_pa.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsPa extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ਉਪਲਬਧ ਨਹੀਂ: $detail';
+diff --git a/lib/l10n/app_localizations_pl.dart b/lib/l10n/app_localizations_pl.dart
+index 1e8861cacff949c563a334e3e29ea1257d6414b1..8e1b4e199d3fb827fbacd2874ac915a62253343c 100644
+--- a/lib/l10n/app_localizations_pl.dart
++++ b/lib/l10n/app_localizations_pl.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsPl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect niedostępne: $detail';
+diff --git a/lib/l10n/app_localizations_pt.dart b/lib/l10n/app_localizations_pt.dart
+index 6e782837dd21dcc3f7cb629bf87474b95c65cc0d..daa8d6ffe7bf479ccabe60192217cd4421368065 100644
+--- a/lib/l10n/app_localizations_pt.dart
++++ b/lib/l10n/app_localizations_pt.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsPt extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect indisponível: $detail';
+diff --git a/lib/l10n/app_localizations_ro.dart b/lib/l10n/app_localizations_ro.dart
+index dc2b49f9db2bca594d814ed69c8d5ae1fb3ac3f7..8f69ebbafb4727a762001ca67a457f68bcf6882f 100644
+--- a/lib/l10n/app_localizations_ro.dart
++++ b/lib/l10n/app_localizations_ro.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsRo extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect indisponibil: $detail';
+diff --git a/lib/l10n/app_localizations_ru.dart b/lib/l10n/app_localizations_ru.dart
+index 6ab67f4f08fbce958acbfde445882e5e6cb7bf0d..9bbd5c6b477624324debb34502b326a2076418f2 100644
+--- a/lib/l10n/app_localizations_ru.dart
++++ b/lib/l10n/app_localizations_ru.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsRu extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недоступен: $detail';
+diff --git a/lib/l10n/app_localizations_si.dart b/lib/l10n/app_localizations_si.dart
+index f0181984a2543dd098339f3b582ddfa3b4ca4b04..832096e2ab033b9c206a6e2342eac322d51b630d 100644
+--- a/lib/l10n/app_localizations_si.dart
++++ b/lib/l10n/app_localizations_si.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSi extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ලබා ගත නොහැක: $detail';
+diff --git a/lib/l10n/app_localizations_sk.dart b/lib/l10n/app_localizations_sk.dart
+index dbef7131c8b6549b4bbcc407f8b3f5c6d66270c0..a17a7d1b258f5cd1886da6f5be1625edda6d417e 100644
+--- a/lib/l10n/app_localizations_sk.dart
++++ b/lib/l10n/app_localizations_sk.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSk extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nie je dostupný: $detail';
+diff --git a/lib/l10n/app_localizations_sl.dart b/lib/l10n/app_localizations_sl.dart
+index fb4b49d3563a07125e7481f5273c15f8011f82fa..5c0f3ba3c4107abf30c5ad3fa2db8f711eec17d6 100644
+--- a/lib/l10n/app_localizations_sl.dart
++++ b/lib/l10n/app_localizations_sl.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ni na voljo: $detail';
+diff --git a/lib/l10n/app_localizations_sq.dart b/lib/l10n/app_localizations_sq.dart
+index 4663c926b607f145eb70cfd69baa9f213228ac23..1598f9e47aecc66ffc6a78f476236905526e2e5b 100644
+--- a/lib/l10n/app_localizations_sq.dart
++++ b/lib/l10n/app_localizations_sq.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSq extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nuk ofrohet: $detail';
+diff --git a/lib/l10n/app_localizations_sr.dart b/lib/l10n/app_localizations_sr.dart
+index d49368851c8c9b21e2fb94b86276f0eecde82520..c9a704740dfff4c2db7efe53f581d2a5ae6c94fc 100644
+--- a/lib/l10n/app_localizations_sr.dart
++++ b/lib/l10n/app_localizations_sr.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSr extends AppLocalizations {
+   String get loginForbidden =>
+       'Овим налогом тренутно не можете да се пријавите. Могуће је да пријављивање није дозвољено у ово време, да је налог закључан или да је онемогућен. Покушајте поново касније или затражите помоћ од администратора.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Брзо повезивање није доступно: $detail';
+diff --git a/lib/l10n/app_localizations_sv.dart b/lib/l10n/app_localizations_sv.dart
+index a92eb357593dc79028cbbead72c8fb97a35cb0f1..d27dd8f59902ba40fa5e23373fe869bcf2a79e37 100644
+--- a/lib/l10n/app_localizations_sv.dart
++++ b/lib/l10n/app_localizations_sv.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSv extends AppLocalizations {
+   String get loginForbidden =>
+       'Det går inte att logga in med det här kontot just nu. Det kan bero på att det är utanför de tillåtna tiderna, att kontot är spärrat eller inaktiverat. Försök igen senare eller kontakta en administratör.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect är inte tillgängligt: $detail';
+diff --git a/lib/l10n/app_localizations_sw.dart b/lib/l10n/app_localizations_sw.dart
+index 204ea3ea8c0fc704a4af6de8fbade60f42f82c60..8dd05be31dcba749d1d99e9d8587e4f50355bef6 100644
+--- a/lib/l10n/app_localizations_sw.dart
++++ b/lib/l10n/app_localizations_sw.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsSw extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect haipatikani: $detail';
+diff --git a/lib/l10n/app_localizations_ta.dart b/lib/l10n/app_localizations_ta.dart
+index 495f1e74401a3b110ff17fd04deb152800f18c6c..d60bd9d62dcd3edf2b711d337cd98b2b4b831648 100644
+--- a/lib/l10n/app_localizations_ta.dart
++++ b/lib/l10n/app_localizations_ta.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsTa extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect கிடைக்கவில்லை: $detail';
+diff --git a/lib/l10n/app_localizations_te.dart b/lib/l10n/app_localizations_te.dart
+index a9149ff56dce46176d7c40d4098f390a528313e4..7b9818301efb07d3a660733b9e231c9d66594d73 100644
+--- a/lib/l10n/app_localizations_te.dart
++++ b/lib/l10n/app_localizations_te.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsTe extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect అందుబాటులో లేదు: $detail';
+diff --git a/lib/l10n/app_localizations_th.dart b/lib/l10n/app_localizations_th.dart
+index 8051d199f6765a008556b25b7dd26347b1526d5e..a2034be06aa92095a1e1f58590bd3d5e88d33857 100644
+--- a/lib/l10n/app_localizations_th.dart
++++ b/lib/l10n/app_localizations_th.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsTh extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ใช้งานไม่ได้: $detail';
+diff --git a/lib/l10n/app_localizations_tl.dart b/lib/l10n/app_localizations_tl.dart
+index 7c76d616bb99e1ae58bb7a5b3c6550f79b9258aa..d723d862c218690f862332e42a817e1492c93a55 100644
+--- a/lib/l10n/app_localizations_tl.dart
++++ b/lib/l10n/app_localizations_tl.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsTl extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hindi available ang QuickConnect: $detail';
+diff --git a/lib/l10n/app_localizations_tr.dart b/lib/l10n/app_localizations_tr.dart
+index e03a44a56aa5f4ec5b8c3bf99d6205a686803610..e0a8e8b196e9a33ec45c58851e15e97d36475bfb 100644
+--- a/lib/l10n/app_localizations_tr.dart
++++ b/lib/l10n/app_localizations_tr.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsTr extends AppLocalizations {
+   String get loginForbidden =>
+       'Bu hesapla şu anda oturum açılamıyor. İzin verilen saatlerin dışında olabilir, kilitlenmiş veya devre dışı bırakılmış olabilir. Daha sonra tekrar deneyin veya bir yöneticiye başvurun.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hızlı Bağlantı Kullanılamıyor: $detail';
+diff --git a/lib/l10n/app_localizations_ug.dart b/lib/l10n/app_localizations_ug.dart
+index 89f2583800203cee8de015b5aee22a4e9118fd51..866440897dcdd1b1e2c3f77f799965ca2fda800d 100644
+--- a/lib/l10n/app_localizations_ug.dart
++++ b/lib/l10n/app_localizations_ug.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsUg extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect نى ئىشلەتكىلى بولمايدۇ: $detail';
+diff --git a/lib/l10n/app_localizations_uk.dart b/lib/l10n/app_localizations_uk.dart
+index 4450758d74988fe4858136508c165aed070ba123..7eb7988ceb4f5088b03a686360cd3150a1f7f0b3 100644
+--- a/lib/l10n/app_localizations_uk.dart
++++ b/lib/l10n/app_localizations_uk.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsUk extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недоступний: $detail';
+diff --git a/lib/l10n/app_localizations_vi.dart b/lib/l10n/app_localizations_vi.dart
+index 1bbf5354bcdf72ed824f500c854a81138eefc4aa..6d39a3d5eb4b493c1bd00b0aafcd59b76df0edd5 100644
+--- a/lib/l10n/app_localizations_vi.dart
++++ b/lib/l10n/app_localizations_vi.dart
+@@ -129,6 +129,9 @@ class AppLocalizationsVi extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect không có sẵn: $detail';
+diff --git a/lib/l10n/app_localizations_yue.dart b/lib/l10n/app_localizations_yue.dart
+index d3c6705ce9eb022667501510e6553b9f0db91576..04156f6971d1c14f55d78377211e4176a9ae1647 100644
+--- a/lib/l10n/app_localizations_yue.dart
++++ b/lib/l10n/app_localizations_yue.dart
+@@ -128,6 +128,9 @@ class AppLocalizationsYue extends AppLocalizations {
+   String get loginForbidden =>
+       'This account can\'t sign in right now. It may be outside its allowed hours, locked or disabled. Try again later or ask an administrator.';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect 用唔到：$detail';
+diff --git a/lib/l10n/app_localizations_zh.dart b/lib/l10n/app_localizations_zh.dart
+index b4313570ccb346e86bbf376a29320e7239d44314..005f500a67741b6480907048e2287fe866834bfa 100644
+--- a/lib/l10n/app_localizations_zh.dart
++++ b/lib/l10n/app_localizations_zh.dart
+@@ -125,6 +125,9 @@ class AppLocalizationsZh extends AppLocalizations {
+   @override
+   String get loginForbidden => '此账号当前无法登录。可能不在允许的时间段内、已被锁定或已禁用。请稍后重试或联系管理员。';
+ 
++  @override
++  String get signInTooManySessions => 'Too many devices signed in — ask Soul';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return '快速连接不可用：$detail';
+diff --git a/lib/soulflix/soulflix_lock.dart b/lib/soulflix/soulflix_lock.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..6db5fa8ec4b47798f2807653457fb7abfa5b911b
+--- /dev/null
++++ b/lib/soulflix/soulflix_lock.dart
+@@ -0,0 +1,73 @@
++// SOULFLIX: the app is locked to one Jellyfin server, compiled in with
++// --dart-define=SOULFLIX_SERVER_URL=<url> (see scripts/test.sh and the build
++// scripts). Without the define every check here is false and the app behaves
++// exactly like upstream.
++import 'package:flutter/foundation.dart';
++
++import '../auth/models/server.dart';
++import '../util/server_url.dart';
++
++class SoulflixLock {
++  SoulflixLock._();
++
++  static const String compiledServerUrl = String.fromEnvironment(
++    'SOULFLIX_SERVER_URL',
++  );
++
++  /// Tests set this instead of passing --dart-define. Null uses the compiled
++  /// value; an empty string unlocks.
++  @visibleForTesting
++  static String? debugServerUrl;
++
++  /// The id the locked server is saved under, once the picker has seen it.
++  static String? _serverId;
++
++  /// The locked server's address, normalized; empty when not locked.
++  static String get serverUrl =>
++      normalizeServerBaseUrl(debugServerUrl ?? compiledServerUrl);
++
++  static bool get isLocked => serverUrl.isNotEmpty;
++
++  static void rememberServer(Server server) => _serverId = server.id;
++
++  @visibleForTesting
++  static void debugReset() {
++    debugServerUrl = null;
++    _serverId = null;
++  }
++
++  /// Whether [server] is the locked one: the id it was saved under, or the
++  /// same host, port and path as the compiled-in URL (any scheme).
++  static bool isLockedServer(Server? server) {
++    if (!isLocked || server == null) return false;
++    if (_serverId != null && server.id == _serverId) return true;
++    final want = _endpoint(serverUrl);
++    final shown = server.displayAddress;
++    return _endpoint(server.address) == want ||
++        (shown != null && _endpoint(shown) == want);
++  }
++
++  static String _endpoint(String address) {
++    final normalized = normalizeServerBaseUrl(address);
++    final uri = Uri.tryParse(
++      normalized.contains('://') ? normalized : 'https://$normalized',
++    );
++    if (uri == null || uri.host.isEmpty) return normalized.toLowerCase();
++    final port = uri.hasPort && uri.port != 80 && uri.port != 443
++        ? ':${uri.port}'
++        : '';
++    return '${uri.host.toLowerCase()}$port${uri.path}';
++  }
++
++  /// Part of the text Jellyfin's SessionManager refuses a sign in with when
++  /// the user's session limit is reached: "User is at their maximum number
++  /// of sessions." (a SecurityException, which Jellyfin answers with a 403).
++  static const maxSessionsServerText = 'maximum number of sessions';
++
++  /// Whether a failed sign in's response [body] is that refusal. Only on the
++  /// locked server; a plain build reports it as upstream does.
++  static bool isMaxSessionsRefusal(Object? body) =>
++      isLocked &&
++      body != null &&
++      body.toString().toLowerCase().contains(maxSessionsServerText);
++}
+diff --git a/lib/ui/navigation/app_router.dart b/lib/ui/navigation/app_router.dart
+index 260ba402aaeca4877a1322d04b731a3e8c685a1c..fa6943b81c4c4bfd0582c74d2db186a34e5d7628 100644
+--- a/lib/ui/navigation/app_router.dart
++++ b/lib/ui/navigation/app_router.dart
+@@ -11,6 +11,7 @@ import '../../data/services/connectivity_service.dart';
+ import '../../data/services/remote_search_session.dart';
+ import '../../data/services/retro_artwork/retro_artwork_activity_gate.dart';
+ import '../../di/injection.dart';
++import '../../soulflix/soulflix_lock.dart';
+ import '../../playback/apple_player_ui.dart';
+ import '../../playback/external_player_policy.dart';
+ import '../../preference/user_preferences.dart';
+@@ -95,6 +96,28 @@ const _authRoutes = {
+   Destinations.login,
+ };
+ 
++/// SOULFLIX: with the server locked, the user list and sign in open only
++/// for that server, and Emby Connect and Plex sign in not at all. Anything
++/// else goes to the server picker, which opens the locked server's sign in.
++String? _soulflixLockedAuthRedirect(GoRouterState state) {
++  if (!SoulflixLock.isLocked) return null;
++  final path = state.uri.path;
++  if (path == Destinations.embyConnect || path == Destinations.plexSignIn) {
++    return Destinations.serverSelect;
++  }
++  if (path == Destinations.server || path == Destinations.login) {
++    final serverId = state.uri.queryParameters['serverId'];
++    final server = serverId == null
++        ? null
++        : GetIt.instance<ServerRepository>().getServer(serverId);
++    // An unknown id is left to the screen, which sends it to the picker.
++    if (server != null && !SoulflixLock.isLockedServer(server)) {
++      return Destinations.serverSelect;
++    }
++  }
++  return null;
++}
++
+ /// Whether first-run setup still has something to ask about.
+ ///
+ /// Runs on every navigation, so it does no more than read preferences. It
+@@ -205,7 +228,7 @@ final appRouter = GoRouter(
+   ],
+   redirect: (context, state) {
+     final path = state.uri.path;
+-    if (_authRoutes.contains(path)) return null;
++    if (_authRoutes.contains(path)) return _soulflixLockedAuthRedirect(state);
+     // The old Folders screen, for a bookmark or a link from an older app.
+     if (path == '/folders') return Destinations.home;
+ 
+diff --git a/lib/ui/screens/auth/login_screen.dart b/lib/ui/screens/auth/login_screen.dart
+index c8dc87fa170e2af712ae519a60cc1857d9b38245..d7d74202ffab99b53e1700526e34b10a387e810d 100644
+--- a/lib/ui/screens/auth/login_screen.dart
++++ b/lib/ui/screens/auth/login_screen.dart
+@@ -31,6 +31,7 @@ import '../../../util/platform_detection.dart';
+ import '../../../util/server_url.dart';
+ import '../../../util/silo_failure_message.dart';
+ import '../../../util/web_diagnostics_failure.dart';
++import '../../../soulflix/soulflix_lock.dart';
+ import '../../navigation/destinations.dart';
+ import '../../widgets/allow_self_signed_dialog.dart';
+ import '../../widgets/client_certificate_dialog.dart';
+@@ -577,6 +578,7 @@ class _LoginScreenState extends State<LoginScreen> {
+         _quickConnectEnded = true;
+         _errorMessage = switch (authResult) {
+           SignInForbidden() => l10n.loginForbidden,
++          TooManySessions() => l10n.signInTooManySessions,
+           SiloCodeSignInPasswordChangeRequired() =>
+             l10n.siloCodeSignInPasswordChangeRequired,
+           ServerUnavailable() => l10n.serverUnavailable,
+@@ -625,6 +627,12 @@ class _LoginScreenState extends State<LoginScreen> {
+ 
+   void _navigateBack() {
+     final server = _server;
++    // SOULFLIX: there is no server picker to go back to, so with no user
++    // list behind this screen Back leaves the app.
++    if (SoulflixLock.isLocked && (server == null || widget.backToServerList)) {
++      unawaited(SystemNavigator.pop());
++      return;
++    }
+     if (server == null || widget.backToServerList) {
+       context.go(Destinations.serverSelect);
+       return;
+@@ -882,6 +890,8 @@ class _LoginScreenState extends State<LoginScreen> {
+           _finishLoginWithError(error);
+         case SignInForbidden():
+           _finishLoginWithError(l10n.loginForbidden);
++        case TooManySessions():
++          _finishLoginWithError(l10n.signInTooManySessions);
+         case ServerUnavailable():
+           _finishLoginWithError(l10n.serverUnavailable);
+         case SiloRequestRefused(:final failure):
+diff --git a/lib/ui/screens/auth/server_screen.dart b/lib/ui/screens/auth/server_screen.dart
+index 337d19f5e8c1023ef474f600c444bb8cce0f8e6a..d23e061a0ee0227fd9dc87a8563cb9953e50eca3 100644
+--- a/lib/ui/screens/auth/server_screen.dart
++++ b/lib/ui/screens/auth/server_screen.dart
+@@ -1,4 +1,7 @@
++import 'dart:async';
++
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:get_it/get_it.dart';
+ import 'package:go_router/go_router.dart';
+ import 'package:moonfin_design/moonfin_design.dart';
+@@ -18,6 +21,7 @@ import '../../../data/services/media_server_client_factory.dart';
+ import '../../../data/services/pin_guard.dart';
+ import '../../../data/services/server_pin_service.dart';
+ import '../../../l10n/app_localizations.dart';
++import '../../../soulflix/soulflix_lock.dart';
+ import '../../../util/platform_detection.dart';
+ import '../../navigation/destinations.dart';
+ import '../../widgets/login_scaffold.dart';
+@@ -339,7 +343,14 @@ class _ServerScreenState extends State<ServerScreen> {
+ 
+   @override
+   Widget build(BuildContext context) => SignInBackScope(
+-    onBack: () => context.go(Destinations.serverSelect),
++    onBack: () {
++      // SOULFLIX: no server picker behind the user list when locked.
++      if (SoulflixLock.isLocked) {
++        unawaited(SystemNavigator.pop());
++        return;
++      }
++      context.go(Destinations.serverSelect);
++    },
+     child: _buildContent(context),
+   );
+ 
+@@ -418,6 +429,7 @@ class _ServerScreenState extends State<ServerScreen> {
+                   onPressed: () =>
+                       context.go('${Destinations.login}?serverId=${server.id}'),
+                 ),
++                if (!SoulflixLock.isLocked)
+                 _pillButton(
+                   icon: Icons.home,
+                   label: l10n.selectServer,
+@@ -490,6 +502,7 @@ class _ServerScreenState extends State<ServerScreen> {
+                 onPressed: _signingIn ? null : () => _onUserTap(user),
+               ),
+             const SizedBox(height: 4),
++            if (!SoulflixLock.isLocked)
+             TextButton(
+               onPressed: () => context.go(Destinations.serverSelect),
+               style: TextButton.styleFrom(
+diff --git a/lib/ui/screens/auth/server_select_screen.dart b/lib/ui/screens/auth/server_select_screen.dart
+index 538adb682133b19e5d872dcdc0eb64300637841f..9edcabe40e90b1f784ccef3878290ce09de07dad 100644
+--- a/lib/ui/screens/auth/server_select_screen.dart
++++ b/lib/ui/screens/auth/server_select_screen.dart
+@@ -25,6 +25,7 @@ import '../../../util/platform_detection.dart';
+ import '../../../util/server_url.dart';
+ import '../../../util/silo_failure_message.dart';
+ import '../../../util/web_diagnostics_failure.dart';
++import '../../../soulflix/soulflix_lock.dart';
+ import '../../navigation/destinations.dart';
+ import '../../widgets/adaptive/adaptive_dialog.dart';
+ import '../../widgets/allow_self_signed_dialog.dart';
+@@ -142,6 +143,11 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+   void initState() {
+     super.initState();
+     _additionSub = _serverRepo.additionState.listen(_onAdditionState);
++    // SOULFLIX: locked to one server, so nothing to discover or pick.
++    if (SoulflixLock.isLocked) {
++      unawaited(_openLockedServer());
++      return;
++    }
+     _loadServers();
+     _startDiscovery();
+   }
+@@ -341,6 +347,50 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+     }
+   }
+ 
++  /// SOULFLIX: saves the compiled-in server if it isn't saved yet (no other
++  /// saved server is shown) and opens its sign in. Only Jellyfin is taken.
++  Future<void> _openLockedServer() async {
++    if (_isConnecting) return;
++    setState(() {
++      _isConnecting = true;
++      _errorMessage = null;
++      _untrustedAddress = null;
++    });
++    Server? server;
++    try {
++      await _serverRepo.loadStoredServers();
++      server =
++          _serverRepo.servers.where(SoulflixLock.isLockedServer).firstOrNull ??
++          await _addServerWithoutAutoNavigation(SoulflixLock.serverUrl);
++    } catch (_) {
++      server = null;
++    }
++    if (!mounted) return;
++    final l10n = AppLocalizations.of(context);
++    if (server == null || server.serverType != ServerType.jellyfin) {
++      setState(() {
++        _isConnecting = false;
++        _errorMessage ??= l10n.unableToConnectToServer;
++      });
++      WidgetsBinding.instance.addPostFrameCallback((_) {
++        if (mounted) _addServerFocus.requestFocus();
++      });
++      return;
++    }
++    SoulflixLock.rememberServer(server);
++    setState(() => _isConnecting = false);
++    final noUsers = _authStore.getUsers(server.id).isEmpty;
++    context.go(
++      Uri(
++        path: Destinations.login,
++        queryParameters: {
++          'serverId': server.id,
++          if (noUsers) 'noUsers': 'true',
++        },
++      ).toString(),
++    );
++  }
++
+   void _startDiscovery() {
+     setState(() => _isDiscovering = true);
+     _discoveredServers.clear();
+@@ -435,6 +485,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+       return;
+     }
+     if (!mounted) return;
++    if (SoulflixLock.isLocked) return _openLockedServer();
+     setState(() {
+       _isConnecting = true;
+       _errorMessage = null;
+@@ -504,8 +555,10 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+     required VoidCallback? onPressed,
+     required Widget icon,
+     required String label,
++    FocusNode? focusNode,
+   }) {
+     return OutlinedButton.icon(
++      focusNode: focusNode,
+       onPressed: onPressed,
+       icon: icon,
+       label: Text(
+@@ -539,6 +592,7 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+ 
+   @override
+   Widget build(BuildContext context) {
++    if (SoulflixLock.isLocked) return _buildLocked(context);
+     final servers = _serverRepo.servers;
+     final l10n = AppLocalizations.of(context);
+ 
+@@ -691,6 +745,62 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
+     );
+   }
+ 
++  /// SOULFLIX: no saved or discovered servers and no Add Server, only the
++  /// locked server connecting, or why it couldn't with a retry.
++  Widget _buildLocked(BuildContext context) {
++    final l10n = AppLocalizations.of(context);
++    return LoginScaffold(
++      header: Padding(
++        padding: const EdgeInsets.only(bottom: 24),
++        child: Image.asset('assets/images/logo_and_text.png', height: 80),
++      ),
++      child: Column(
++        mainAxisSize: MainAxisSize.min,
++        children: [
++          if (_errorMessage == null)
++            const Padding(
++              padding: EdgeInsets.symmetric(vertical: 16),
++              child: Center(
++                child: SizedBox(
++                  height: 24,
++                  width: 24,
++                  child: CircularProgressIndicator(strokeWidth: 2),
++                ),
++              ),
++            )
++          else ...[
++            Text(
++              _errorMessage!,
++              textAlign: TextAlign.center,
++              style: TextStyle(color: _loginErrorColor, fontSize: 14),
++            ),
++            const SizedBox(height: 16),
++            if (_untrustedAddress != null) ...[
++              SizedBox(
++                width: double.infinity,
++                child: _buildFooterActionButton(
++                  onPressed: _isConnecting ? null : _allowSelfSignedAndRetry,
++                  icon: const Icon(Icons.gpp_maybe_outlined, size: 16),
++                  label: l10n.settingsAllowSelfSignedCerts,
++                ),
++              ),
++              const SizedBox(height: 8),
++            ],
++            SizedBox(
++              width: double.infinity,
++              child: _buildFooterActionButton(
++                focusNode: _addServerFocus,
++                onPressed: _isConnecting ? null : _openLockedServer,
++                icon: const Icon(Icons.refresh, size: 16),
++                label: l10n.retry,
++              ),
++            ),
++          ],
++        ],
++      ),
++    );
++  }
++
+   Widget _buildSavedServerTile(Server server, {FocusNode? focusNode}) {
+     return Padding(
+       padding: const EdgeInsets.only(bottom: 4),
+diff --git a/lib/ui/widgets/user_menu_dialog.dart b/lib/ui/widgets/user_menu_dialog.dart
+index fa140fc28bf5727717c5364421dda491cf16fc96..98ab0e1070567612296a6e8b1b3013949eb60e11 100644
+--- a/lib/ui/widgets/user_menu_dialog.dart
++++ b/lib/ui/widgets/user_menu_dialog.dart
+@@ -17,6 +17,7 @@ import '../../auth/services/silo_household.dart';
+ import '../../auth/store/authentication_store.dart';
+ import '../../data/services/media_server_client_factory.dart';
+ import '../../l10n/app_localizations.dart';
++import '../../soulflix/soulflix_lock.dart';
+ import '../../data/services/pin_guard.dart';
+ import '../../data/services/server_pin_service.dart';
+ import '../../util/platform_detection.dart';
+@@ -341,7 +342,7 @@ class _AccountDialogState extends State<_AccountDialog> {
+     return [
+       // Phones add a user from the + at the end of the avatar row.
+       if (!compact) action(l10n.addUser, _addUser, icon: Icons.person),
+-      if (!PlatformDetection.isWeb)
++      if (!PlatformDetection.isWeb && !SoulflixLock.isLocked)
+         action(l10n.selectServer, _changeServer, icon: Icons.home),
+       action(l10n.signOut, _signOutCurrent),
+       // A lone Silo household is already all signed out by "Sign out".
