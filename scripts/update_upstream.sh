@@ -63,6 +63,7 @@ fi
 
 if [ -x .venv/bin/python3 ]; then PY=$REPO/.venv/bin/python3; else PY=python3; fi
 
+export SOULFLIX_UPDATE_RUNNING=1   # lets tests skip the slow self-rehearsal when run from here
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/soulflix-update.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
@@ -100,7 +101,7 @@ else
 fi
 "${UP_GIT[@]}" fetch -q --tags "$FETCH_FROM" || echo "warning: could not fetch tags (offline?); using tags already present" >&2
 "${UP_GIT[@]}" rev-parse -q --verify "refs/tags/$TAG^{commit}" >/dev/null || fail "tag $TAG not found in upstream"
-"${UP_GIT[@]}" checkout -q "refs/tags/$TAG" 2>&1 || fail "could not check out $TAG in upstream"
+"${UP_GIT[@]}" -c advice.detachedHead=false checkout -q "refs/tags/$TAG" 2>&1 || fail "could not check out $TAG in upstream"
 
 # Where the generators run. For --dry-run that is a mirror of this repo whose
 # upstream/ is the temp clone (the generators resolve everything from their
