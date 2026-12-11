@@ -108,10 +108,16 @@ fi
 if [ "$DRY" -eq 1 ]; then
   WORK=$TMP/work
   mkdir -p "$WORK"
-  cp -a scripts branding tests "$WORK"/ || fail "could not mirror the repo"
+  cp -a scripts branding tests release "$WORK"/ || fail "could not mirror the repo"
   [ -f requirements-dev.txt ] && cp -a requirements-dev.txt "$WORK"/
   rm -f "$WORK/branding/private.env"
   find "$WORK" -name __pycache__ -type d -prune -exec rm -rf {} +
+  # Some tests ask git about file modes, so the mirror is a git repo too
+  # (everything but upstream/, which the tests only read).
+  git -C "$WORK" init -q \
+    && git -C "$WORK" add -A -f \
+    && git -C "$WORK" -c user.name=soulflix -c user.email=soulflix@invalid -c commit.gpgsign=false commit -q --no-verify -m mirror \
+    || fail "could not set up the temp mirror"
   mv "$TMP/upstream" "$WORK/upstream"
   CHECK_OUT=$TMP/check
 else
