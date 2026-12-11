@@ -68,9 +68,15 @@ def test_main_wraps_the_app_and_changes_nothing_else():
     "static bool debugDisabled = false;",
     "static void debugReset() {",
     "_still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;",
-    "FocusManager.instance.addEarlyKeyEventHandler(_onKey);",
-    "FocusManager.instance.removeEarlyKeyEventHandler(_onKey);",
-    "return KeyEventResult.handled;",
+    "HardwareKeyboard.instance.addHandler(_onHardwareKey);",
+    "HardwareKeyboard.instance.removeHandler(_onHardwareKey);",
+    "FocusManager.instance.addEarlyKeyEventHandler(_onFocusKey);",
+    "FocusManager.instance.removeEarlyKeyEventHandler(_onFocusKey);",
+    "static const _backFollowUp = Duration(milliseconds: 500);",
+    "if (key == LogicalKeyboardKey.guide || key.isRecordingsKey) return false;",
+    "return PlatformDetection.isAndroid && key == LogicalKeyboardKey.goBack;",
+    "if (_heldKeyIsBack) _armBackAbsorber();",
+    "scheduleMicrotask(_releaseHeldKey);",
     "Future<bool> didPopRoute() async {",
     "_deadlineTimer = Timer(SoulflixIntro.deadline, _finish);",
     "behavior: HitTestBehavior.opaque,",
@@ -125,6 +131,14 @@ def test_frame_math():
     peak = preview.TIMING["glowStartMs"] + preview.TIMING["glowMs"] / 2
     assert preview.frame_at(peak).glow == pytest.approx(1.0)
     assert preview.frame_at(preview.TIMING["totalMs"]).overlay == 0.0
+    # The wordmark is gone before the background starts to fade, so it never
+    # shows over the app's own logo.
+    logo_gone = preview.TIMING["logoFadeStartMs"] + preview.TIMING["logoFadeMs"]
+    assert preview.frame_at(logo_gone).logo == 0.0
+    assert preview.TIMING["fadeStartMs"] < logo_gone
+    for ms in range(int(preview.TIMING["fadeStartMs"]), 1801, 10):
+        f = preview.frame_at(ms)
+        assert f.logo * f.overlay <= 0.25, ms
     assert preview.TIMING["totalMs"] <= 1800
 
 

@@ -36,8 +36,10 @@ TIMING = {
     "riseMs": 600.0,
     "glowStartMs": 550.0,
     "glowMs": 600.0,
-    "fadeStartMs": 1400.0,
-    "fadeMs": 400.0,
+    "logoFadeStartMs": 1400.0,
+    "logoFadeMs": 200.0,
+    "fadeStartMs": 1550.0,
+    "fadeMs": 250.0,
     "totalMs": 1800.0,
 }
 
@@ -57,12 +59,16 @@ def _unit(x: float) -> float:
 def frame_at(ms: float) -> Frame:
     """SoulflixIntroFrame.at, line for line."""
     t = TIMING
+    def smooth(x: float) -> float:
+        return x * x * (3 - 2 * x)
+
     rise = 1 - (1 - _unit(ms / t["riseMs"])) ** 3
     pulse = _unit((ms - t["glowStartMs"]) / t["glowMs"])
     glow = 0.0 if pulse <= 0 or pulse >= 1 else math.sin(math.pi * pulse)
-    out = _unit((ms - t["fadeStartMs"]) / t["fadeMs"])
-    return Frame(logo=rise, scale=0.85 + 0.15 * rise, glow=glow,
-                 overlay=1 - out * out * (3 - 2 * out))
+    logo_out = smooth(_unit((ms - t["logoFadeStartMs"]) / t["logoFadeMs"]))
+    out = smooth(_unit((ms - t["fadeStartMs"]) / t["fadeMs"]))
+    return Frame(logo=rise * (1 - logo_out), scale=0.85 + 0.15 * rise, glow=glow,
+                 overlay=1 - out)
 
 
 def _logo(width: float):

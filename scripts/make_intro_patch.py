@@ -13,15 +13,20 @@ main() wraps around the app: runApp(const SoulflixIntro(child: MoonfinApp())).
 It is silent and has no new dependency. It draws the SOULFLIX wordmark
 (assets/images/logo_and_text.png, replaced by Task 4) on #0A0A0C: it fades
 in while it scales 0.85 -> 1.0, pulses a red (#DE0506) glow, then fades out
-to the app, 1.8 s in all (reduced motion: the still logo for 0.5 s).
+to the app (wordmark first, then the background), 1.8 s in all (reduced motion: the still logo for 0.5 s).
 
   - Startup is not delayed: the app is built under the intro in the same
     first frame, so its startup screen, session restore and server check
     run while the intro plays. The intro waits on nothing.
   - A 2 s timer ends it whatever happens (no frames, slow decode...).
-  - Tap, any key or remote button, or system back skips it at once; the
-    key stops there (FocusManager's early key handler), so it does not
-    also press anything in the app below.
+  - Tap, a key or remote button, or system back skips it at once. The
+    skip key is swallowed until it comes back up (HardwareKeyboard handler,
+    added before the app's, plus FocusManager's early handler), and the
+    one system back Android may send after Back is dropped (500 ms). Keys
+    the app acts on itself at its first screen (Escape, Backspace, browser
+    Back, gamepad B, Guide, Recordings, and Back off Android) don't skip:
+    every HardwareKeyboard handler sees every key, so the intro can't hold
+    those back from the app.
   - Once per process (a static flag), so once per cold start: never on
     resume, navigation or a rebuilt root.
 No upstream test pumps main() or MoonfinApp, so upstream's suite never sees
@@ -75,6 +80,9 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../util/focus/dpad_keys.dart';
+import '../util/platform_detection.dart';
+
 /// Plays the SOULFLIX wordmark over [child] the first time it is built in
 /// this process, then gets out of the way. [child] is built at once, below
 /// the intro, so nothing the app does at startup waits for it.
@@ -127,8 +135,10 @@ class SoulflixIntroFrame {
   static const riseMs = 600.0;
   static const glowStartMs = 550.0;
   static const glowMs = 600.0;
-  static const fadeStartMs = 1400.0;
-  static const fadeMs = 400.0;
+  static const logoFadeStartMs = 1400.0;
+  static const logoFadeMs = 200.0;
+  static const fadeStartMs = 1550.0;
+  static const fadeMs = 250.0;
   static const totalMs = 1800.0;
 
   /// The wordmark's opacity, 0-1.
@@ -152,29 +162,45 @@ class SoulflixIntroFrame {
 
   factory SoulflixIntroFrame.at(double ms) {
     double unit(double x) => x < 0 ? 0 : (x > 1 ? 1 : x);
+    double smooth(double x) => x * x * (3 - 2 * x);
     // Ease out (cubic): quick at first, settling into place.
     final rise = 1 - math.pow(1 - unit(ms / riseMs), 3).toDouble();
     final pulse = unit((ms - glowStartMs) / glowMs);
     final glow = pulse <= 0 || pulse >= 1 ? 0.0 : math.sin(math.pi * pulse);
-    // Smoothstep out to the app.
-    final out = unit((ms - fadeStartMs) / fadeMs);
+    // The wordmark goes first, then the background, so the big wordmark
+    // never shows through over the app's own smaller logo.
+    final logoOut = smooth(unit((ms - logoFadeStartMs) / logoFadeMs));
+    final out = smooth(unit((ms - fadeStartMs) / fadeMs));
     return SoulflixIntroFrame(
-      logo: rise,
+      logo: rise * (1 - logoOut),
       scale: 0.85 + 0.15 * rise,
       glow: glow,
-      overlay: 1 - out * out * (3 - 2 * out),
+      overlay: 1 - out,
     );
   }
 }
 
 class _SoulflixIntroState extends State<SoulflixIntro>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  /// How long after a Back key that skipped the intro comes up a system back
+  /// is still taken as part of that press (Android 13+ sends one anyway).
+  static const _backFollowUp = Duration(milliseconds: 500);
+
   bool _showing = false;
   bool _started = false;
   bool _still = false;
+  bool _listening = false;
   AnimationController? _controller;
   Timer? _deadlineTimer;
   Timer? _holdTimer;
+
+  /// The key that skipped the intro, until it comes back up.
+  PhysicalKeyboardKey? _heldKey;
+  bool _heldKeyIsBack = false;
+
+  /// The one system back that may follow the Back key that skipped.
+  bool _absorbBack = false;
+  Timer? _absorbBackTimer;
 
   @override
   void initState() {
@@ -182,7 +208,11 @@ class _SoulflixIntroState extends State<SoulflixIntro>
     if (SoulflixIntro._played || SoulflixIntro.debugDisabled) return;
     SoulflixIntro._played = true;
     _showing = true;
-    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
+    _listening = true;
+    // Added before the app's own handlers (this runs before the app is
+    // built), so these see every key first.
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_onFocusKey);
     WidgetsBinding.instance.addObserver(this);
     _deadlineTimer = Timer(SoulflixIntro.deadline, _finish);
   }
@@ -204,46 +234,112 @@ class _SoulflixIntroState extends State<SoulflixIntro>
       ..forward();
   }
 
-  /// Any key or remote button skips the intro (select, enter and back
-  /// included). Runs before the focus tree, and the key stops here: it does
-  /// not also press whatever the app below has focused, and back does not
-  /// leave the app.
-  KeyEventResult _onKey(KeyEvent event) {
-    if (!_showing) return KeyEventResult.ignored;
-    // After this dispatch: not while the focus manager walks its handlers.
-    if (event is KeyDownEvent) scheduleMicrotask(_finish);
-    return KeyEventResult.handled;
-  }
-
-  /// System back while the intro shows skips it rather than leaving the app.
-  @override
-  Future<bool> didPopRoute() async {
-    if (!_showing) return false;
-    _finish();
+  /// Whether [key] skips the intro. Every key handler sees every key, so a
+  /// key the app acts on by itself at its first screen can't be held back
+  /// from it: Escape, Backspace, browser Back and gamepad B (the exit
+  /// dialog), Guide and Recordings (Live TV), and Back off Android. Those
+  /// leave the intro to finish on its own. Android's Back does nothing in the
+  /// app until the system back that follows it, which is taken here.
+  static bool _skips(LogicalKeyboardKey key) {
+    if (key == LogicalKeyboardKey.guide || key.isRecordingsKey) return false;
+    if (key.isBackKey) {
+      return PlatformDetection.isAndroid && key == LogicalKeyboardKey.goBack;
+    }
     return true;
   }
 
+  /// Runs with or without anything focused. A skip key's down, repeats and
+  /// up are all marked handled, so its up can't raise a system back.
+  bool _onHardwareKey(KeyEvent event) {
+    final held = _heldKey;
+    if (held != null && event.physicalKey == held) {
+      if (event is KeyUpEvent) {
+        if (_heldKeyIsBack) _armBackAbsorber();
+        // After this dispatch, so _onFocusKey still swallows the up.
+        scheduleMicrotask(_releaseHeldKey);
+      }
+      return true;
+    }
+    if (!_showing) return false;
+    if (event is KeyDownEvent && _skips(event.logicalKey)) {
+      _heldKey = event.physicalKey;
+      _heldKeyIsBack = event.logicalKey.isBackKey;
+      _finish();
+    }
+    return true;
+  }
+
+  /// Keeps keys from the app's focused widgets while the intro shows, and
+  /// the skip key until it comes up.
+  KeyEventResult _onFocusKey(KeyEvent event) {
+    final held = _heldKey != null && event.physicalKey == _heldKey;
+    return _showing || held ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
+
+  /// System back while the intro shows skips it rather than leaving the app;
+  /// the one that follows a Back key that skipped it is dropped.
+  @override
+  Future<bool> didPopRoute() async {
+    if (_showing) {
+      _finish();
+      return true;
+    }
+    if (_absorbBack) {
+      _absorbBack = false;
+      _absorbBackTimer?.cancel();
+      _maybeStopListening();
+      return true;
+    }
+    return false;
+  }
+
+  void _armBackAbsorber() {
+    _absorbBack = true;
+    _absorbBackTimer?.cancel();
+    _absorbBackTimer = Timer(_backFollowUp, () {
+      _absorbBack = false;
+      _maybeStopListening();
+    });
+  }
+
+  void _releaseHeldKey() {
+    _heldKey = null;
+    _heldKeyIsBack = false;
+    _maybeStopListening();
+  }
+
+  void _maybeStopListening() {
+    if (_showing || _heldKey != null || _absorbBack) return;
+    _stopListening();
+  }
+
   void _stopListening() {
-    _deadlineTimer?.cancel();
-    _holdTimer?.cancel();
-    _controller?.stop();
-    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
+    if (!_listening) return;
+    _listening = false;
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onFocusKey);
     WidgetsBinding.instance.removeObserver(this);
   }
 
   void _finish() {
     if (!_showing) return;
-    _stopListening();
+    _deadlineTimer?.cancel();
+    _holdTimer?.cancel();
+    _controller?.stop();
     if (mounted) {
       setState(() => _showing = false);
     } else {
       _showing = false;
     }
+    _maybeStopListening();
   }
 
   @override
   void dispose() {
-    if (_showing) _stopListening();
+    _deadlineTimer?.cancel();
+    _holdTimer?.cancel();
+    _absorbBackTimer?.cancel();
+    _stopListening();
     _controller?.dispose();
     super.dispose();
   }

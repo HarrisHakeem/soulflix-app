@@ -1,8 +1,6 @@
 // SOULFLIX: the launch intro (05-intro.patch). main() runs
 // runApp(const SoulflixIntro(child: MoonfinApp())), so these tests wrap
 // their app the same way. Everything runs on the fake test clock.
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,6 +70,39 @@ final _soulflixServer = Server(
   dateAdded: DateTime(2026),
 );
 
+/// Stands in for the app below: like MoonfinApp, it watches system back
+/// (where the app asks whether to exit) and registers after the intro.
+class _BackWatcher extends StatefulWidget {
+  static int exits = 0;
+
+  @override
+  State<_BackWatcher> createState() => _BackWatcherState();
+}
+
+class _BackWatcherState extends State<_BackWatcher>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPopRoute() async {
+    _BackWatcher.exits++;
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('app');
+}
+
 /// Steps the fake clock in small frames up to [total].
 Future<void> _advance(WidgetTester tester, Duration total) async {
   const step = Duration(milliseconds: 50);
@@ -86,7 +117,10 @@ Future<void> _advance(WidgetTester tester, Duration total) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(SoulflixIntro.debugReset);
+  setUp(() {
+    SoulflixIntro.debugReset();
+    _BackWatcher.exits = 0;
+  });
   tearDown(SoulflixIntro.debugReset);
 
   group('timing', () {
@@ -141,6 +175,12 @@ void main() {
       );
       expect(peak.glow, closeTo(1, 1e-9));
       expect(SoulflixIntroFrame.at(SoulflixIntroFrame.totalMs).overlay, 0);
+      // The wordmark is gone before the background fades, so it never shows
+      // over the app's own logo.
+      final logoGone =
+          SoulflixIntroFrame.logoFadeStartMs + SoulflixIntroFrame.logoFadeMs;
+      expect(SoulflixIntroFrame.at(logoGone).logo, 0);
+      expect(SoulflixIntroFrame.at(logoGone).overlay, greaterThan(0.5));
       expect(
         SoulflixIntroFrame.totalMs,
         SoulflixIntro.total.inMilliseconds.toDouble(),
@@ -174,7 +214,6 @@ void main() {
       LogicalKeyboardKey.select,
       LogicalKeyboardKey.enter,
       LogicalKeyboardKey.goBack,
-      LogicalKeyboardKey.escape,
     ]) {
       testWidgets('remote ${key.debugName} skips the intro', (tester) async {
         var appKeys = 0;
@@ -183,7 +222,7 @@ void main() {
             child: Focus(
               autofocus: true,
               onKeyEvent: (node, event) {
-                if (event is KeyDownEvent) appKeys++;
+                appKeys++;
                 return KeyEventResult.handled;
               },
               child: const Text('app'),
@@ -193,17 +232,92 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(_intro, findsOneWidget);
 
-        await tester.sendKeyEvent(key);
+        expect(await tester.sendKeyDownEvent(key), isTrue);
         await tester.pump();
         expect(_intro, findsNothing);
-        // The key ended the intro and stopped there: the app's focused
-        // widget never saw it...
+        // Its key up is swallowed too (handled, so Android raises no back
+        // from it), and the app's focused widget saw neither...
+        expect(await tester.sendKeyUpEvent(key), isTrue);
         expect(appKeys, 0);
-        // ...but it sees the next one.
+        // ...but it sees the next press, down and up.
         await tester.sendKeyEvent(key);
-        expect(appKeys, 1);
+        expect(appKeys, 2);
       });
     }
+
+    testWidgets('a key skips even with nothing focused yet', (tester) async {
+      await tester.pumpWidget(const SoulflixIntro(child: Text('app')));
+      // Nothing in the tree can take focus, so no focused widget sees keys.
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(await tester.sendKeyDownEvent(LogicalKeyboardKey.select), isTrue);
+      await tester.pump();
+      expect(_intro, findsNothing);
+      expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.select), isTrue);
+    });
+
+    // The app acts on these by itself at its first screen and every key
+    // handler sees every key, so they leave the intro to finish on its own.
+    for (final key in [
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.browserBack,
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.gameButtonB,
+      LogicalKeyboardKey.guide,
+      LogicalKeyboardKey.dvr,
+    ]) {
+      testWidgets('${key.debugName} does not skip the intro', (tester) async {
+        await tester.pumpWidget(const SoulflixIntro(child: Text('app')));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        expect(_intro, findsOneWidget);
+        await _advance(tester, SoulflixIntro.deadline);
+        expect(_intro, findsNothing);
+      });
+    }
+
+    group('Back that skips the intro does not reach the app', () {
+      testWidgets('key down, key up, then the system back', (tester) async {
+        final app = _BackWatcher();
+        await tester.pumpWidget(SoulflixIntro(child: app));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(_intro, findsOneWidget);
+
+        expect(
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.goBack),
+          isTrue,
+        );
+        await tester.pump();
+        expect(_intro, findsNothing);
+        // Handled: before Android 13 no system back follows.
+        expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.goBack), isTrue);
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Android 13+ sends one anyway: dropped, no exit dialog.
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        expect(_BackWatcher.exits, 0);
+
+        // Exactly one: the next back is the app's.
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        expect(_BackWatcher.exits, 1);
+      });
+
+      testWidgets('no system back follows: the next one is the app\'s', (
+        tester,
+      ) async {
+        await tester.pumpWidget(SoulflixIntro(child: _BackWatcher()));
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.sendKeyEvent(LogicalKeyboardKey.goBack);
+        await tester.pump();
+        expect(_intro, findsNothing);
+
+        // Past the 500 ms window, Back is the app's again.
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(await tester.binding.handlePopRoute(), isTrue);
+        expect(_BackWatcher.exits, 1);
+      });
+    });
 
     testWidgets('system back during the intro skips it, not the app', (
       tester,
