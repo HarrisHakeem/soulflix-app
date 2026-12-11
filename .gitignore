@@ -8,3 +8,8 @@ build-logs/
 # The owner's Firebase config (see branding/firebase/README.md).
 branding/firebase/*
 !branding/firebase/README.md
+# Android release output and signing material (the real key lives outside the repo).
+dist/
+*.jks
+*.keystore
+keystore.properties
