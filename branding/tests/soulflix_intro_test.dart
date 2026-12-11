@@ -114,6 +114,49 @@ Future<void> _advance(WidgetTester tester, Duration total) async {
   }
 }
 
+// flutter_test sends every simulated key twice: as KeyData (which needs a
+// PhysicalKeyboardKey named like the logical key) and as a raw platform
+// message (which needs the key in that platform's keyCode and scanCode maps;
+// see event_simulation.dart). Remote keys such as Go Back, Guide and DVR have
+// no same-named physical key and no entry in the Android scanCode map, so
+// the default lookup asserts. These give each such key an explicit physical
+// key that the Android scanCode map knows; the logical key (what the intro
+// and the app decide on) is unchanged and still goes out with its real
+// Android keyCode. The intro matches a key's up to its down by physical key,
+// so each stand-in is distinct and is never another key used in these tests.
+// Browser Back has no Android keyCode at all, so its raw message is sent with
+// the Windows keymap, which has both its keyCode and its scanCode.
+final _standInPhysical = <LogicalKeyboardKey, PhysicalKeyboardKey>{
+  LogicalKeyboardKey.goBack: PhysicalKeyboardKey.exit,
+  LogicalKeyboardKey.guide: PhysicalKeyboardKey.info,
+  LogicalKeyboardKey.dvr: PhysicalKeyboardKey.mediaLast,
+};
+
+String _keymapFor(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.browserBack ? 'windows' : 'android';
+
+Future<bool> _keyDown(WidgetTester tester, LogicalKeyboardKey key) =>
+    tester.sendKeyDownEvent(
+      key,
+      platform: _keymapFor(key),
+      physicalKey: _standInPhysical[key],
+    );
+
+Future<bool> _keyUp(WidgetTester tester, LogicalKeyboardKey key) =>
+    tester.sendKeyUpEvent(
+      key,
+      platform: _keymapFor(key),
+      physicalKey: _standInPhysical[key],
+    );
+
+/// A full press, down then up, like [WidgetTester.sendKeyEvent].
+Future<bool> _keyPress(WidgetTester tester, LogicalKeyboardKey key) =>
+    tester.sendKeyEvent(
+      key,
+      platform: _keymapFor(key),
+      physicalKey: _standInPhysical[key],
+    );
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -232,15 +275,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(_intro, findsOneWidget);
 
-        expect(await tester.sendKeyDownEvent(key), isTrue);
+        expect(await _keyDown(tester, key), isTrue);
         await tester.pump();
         expect(_intro, findsNothing);
         // Its key up is swallowed too (handled, so Android raises no back
         // from it), and the app's focused widget saw neither...
-        expect(await tester.sendKeyUpEvent(key), isTrue);
+        expect(await _keyUp(tester, key), isTrue);
         expect(appKeys, 0);
         // ...but it sees the next press, down and up.
-        await tester.sendKeyEvent(key);
+        await _keyPress(tester, key);
         expect(appKeys, 2);
       });
     }
@@ -250,10 +293,10 @@ void main() {
       // Nothing in the tree can take focus, so no focused widget sees keys.
       await tester.pump(const Duration(milliseconds: 100));
 
-      expect(await tester.sendKeyDownEvent(LogicalKeyboardKey.select), isTrue);
+      expect(await _keyDown(tester, LogicalKeyboardKey.select), isTrue);
       await tester.pump();
       expect(_intro, findsNothing);
-      expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.select), isTrue);
+      expect(await _keyUp(tester, LogicalKeyboardKey.select), isTrue);
     });
 
     // The app acts on these by itself at its first screen and every key
@@ -269,7 +312,7 @@ void main() {
       testWidgets('${key.debugName} does not skip the intro', (tester) async {
         await tester.pumpWidget(const SoulflixIntro(child: Text('app')));
         await tester.pump(const Duration(milliseconds: 200));
-        await tester.sendKeyEvent(key);
+        await _keyPress(tester, key);
         await tester.pump();
         expect(_intro, findsOneWidget);
         await _advance(tester, SoulflixIntro.deadline);
@@ -285,13 +328,13 @@ void main() {
         expect(_intro, findsOneWidget);
 
         expect(
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.goBack),
+          await _keyDown(tester, LogicalKeyboardKey.goBack),
           isTrue,
         );
         await tester.pump();
         expect(_intro, findsNothing);
         // Handled: before Android 13 no system back follows.
-        expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.goBack), isTrue);
+        expect(await _keyUp(tester, LogicalKeyboardKey.goBack), isTrue);
         await tester.pump(const Duration(milliseconds: 100));
 
         // Android 13+ sends one anyway: dropped, no exit dialog.
@@ -308,7 +351,7 @@ void main() {
       ) async {
         await tester.pumpWidget(SoulflixIntro(child: _BackWatcher()));
         await tester.pump(const Duration(milliseconds: 200));
-        await tester.sendKeyEvent(LogicalKeyboardKey.goBack);
+        await _keyPress(tester, LogicalKeyboardKey.goBack);
         await tester.pump();
         expect(_intro, findsNothing);
 
