@@ -1100,7 +1100,7 @@ index 260ba402aaeca4877a1322d04b731a3e8c685a1c..fa6943b81c4c4bfd0582c74d2db186a3
      if (path == '/folders') return Destinations.home;
  
 diff --git a/lib/ui/screens/auth/login_screen.dart b/lib/ui/screens/auth/login_screen.dart
-index c8dc87fa170e2af712ae519a60cc1857d9b38245..d7d74202ffab99b53e1700526e34b10a387e810d 100644
+index c8dc87fa170e2af712ae519a60cc1857d9b38245..30c1a74e7577248cc95717f1e263c95ac14c2aba 100644
 --- a/lib/ui/screens/auth/login_screen.dart
 +++ b/lib/ui/screens/auth/login_screen.dart
 @@ -31,6 +31,7 @@ import '../../../util/platform_detection.dart';
@@ -1119,20 +1119,33 @@ index c8dc87fa170e2af712ae519a60cc1857d9b38245..d7d74202ffab99b53e1700526e34b10a
            SiloCodeSignInPasswordChangeRequired() =>
              l10n.siloCodeSignInPasswordChangeRequired,
            ServerUnavailable() => l10n.serverUnavailable,
-@@ -625,6 +627,12 @@ class _LoginScreenState extends State<LoginScreen> {
+@@ -623,8 +625,25 @@ class _LoginScreenState extends State<LoginScreen> {
+     }
+   }
  
++  /// SOULFLIX: locked, with no user list behind this screen, there is
++  /// nothing to go back to (no server picker), so Back leaves the app and
++  /// the screen shows no Back button.
++  bool get _backLeavesApp =>
++      SoulflixLock.isLocked && (_server == null || widget.backToServerList);
++
++  /// Android closes the app on Back; on iOS and tvOS Back (Menu) is left to
++  /// the system, so no scope intercepts it.
++  Widget _backScope({required Widget child}) {
++    if (_backLeavesApp && !PlatformDetection.isAndroid) return child;
++    return SignInBackScope(onBack: _navigateBack, child: child);
++  }
++
    void _navigateBack() {
      final server = _server;
-+    // SOULFLIX: there is no server picker to go back to, so with no user
-+    // list behind this screen Back leaves the app.
-+    if (SoulflixLock.isLocked && (server == null || widget.backToServerList)) {
-+      unawaited(SystemNavigator.pop());
++    if (_backLeavesApp) {
++      if (PlatformDetection.isAndroid) unawaited(SystemNavigator.pop());
 +      return;
 +    }
      if (server == null || widget.backToServerList) {
        context.go(Destinations.serverSelect);
        return;
-@@ -882,6 +890,8 @@ class _LoginScreenState extends State<LoginScreen> {
+@@ -882,6 +901,8 @@ class _LoginScreenState extends State<LoginScreen> {
            _finishLoginWithError(error);
          case SignInForbidden():
            _finishLoginWithError(l10n.loginForbidden);
@@ -1141,8 +1154,66 @@ index c8dc87fa170e2af712ae519a60cc1857d9b38245..d7d74202ffab99b53e1700526e34b10a
          case ServerUnavailable():
            _finishLoginWithError(l10n.serverUnavailable);
          case SiloRequestRefused(:final failure):
+@@ -908,16 +929,14 @@ class _LoginScreenState extends State<LoginScreen> {
+   @override
+   Widget build(BuildContext context) {
+     if (_server == null) {
+-      return SignInBackScope(
+-        onBack: _navigateBack,
++      return _backScope(
+         child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+       );
+     }
+ 
+     final l10n = AppLocalizations.of(context);
+ 
+-    return SignInBackScope(
+-      onBack: _navigateBack,
++    return _backScope(
+       child: LoginScaffold(
+         maxWidth: _quickConnectQrBeside ? 900 : 600,
+         header: Padding(
+@@ -1224,12 +1243,14 @@ class _LoginScreenState extends State<LoginScreen> {
+             onPressed: _importClientCertAndLogin,
+           ),
+         ],
+-        const SizedBox(height: 24),
+-        _buildActionButton(
+-          label: l10n.back,
+-          focusNode: _backFocus,
+-          onPressed: _navigateBack,
+-        ),
++        if (!_backLeavesApp) ...[
++          const SizedBox(height: 24),
++          _buildActionButton(
++            label: l10n.back,
++            focusNode: _backFocus,
++            onPressed: _navigateBack,
++          ),
++        ],
+       ],
+     );
+   }
+@@ -1290,11 +1311,12 @@ class _LoginScreenState extends State<LoginScreen> {
+           spacing: 12,
+           runSpacing: 12,
+           children: [
+-            _buildActionButton(
+-              label: l10n.back,
+-              focusNode: _backFocus,
+-              onPressed: _navigateBack,
+-            ),
++            if (!_backLeavesApp)
++              _buildActionButton(
++                label: l10n.back,
++                focusNode: _backFocus,
++                onPressed: _navigateBack,
++              ),
+             _buildActionButton(
+               label: l10n.signIn,
+               focusNode: _signInFocus,
 diff --git a/lib/ui/screens/auth/server_screen.dart b/lib/ui/screens/auth/server_screen.dart
-index 337d19f5e8c1023ef474f600c444bb8cce0f8e6a..d23e061a0ee0227fd9dc87a8563cb9953e50eca3 100644
+index 337d19f5e8c1023ef474f600c444bb8cce0f8e6a..af005b4e8d0dea23ba9c9801208a0c53832bb704 100644
 --- a/lib/ui/screens/auth/server_screen.dart
 +++ b/lib/ui/screens/auth/server_screen.dart
 @@ -1,4 +1,7 @@
@@ -1161,38 +1232,74 @@ index 337d19f5e8c1023ef474f600c444bb8cce0f8e6a..d23e061a0ee0227fd9dc87a8563cb995
  import '../../../util/platform_detection.dart';
  import '../../navigation/destinations.dart';
  import '../../widgets/login_scaffold.dart';
-@@ -339,7 +343,14 @@ class _ServerScreenState extends State<ServerScreen> {
+@@ -338,10 +342,22 @@ class _ServerScreenState extends State<ServerScreen> {
+   }
  
    @override
-   Widget build(BuildContext context) => SignInBackScope(
+-  Widget build(BuildContext context) => SignInBackScope(
 -    onBack: () => context.go(Destinations.serverSelect),
-+    onBack: () {
-+      // SOULFLIX: no server picker behind the user list when locked.
-+      if (SoulflixLock.isLocked) {
-+        unawaited(SystemNavigator.pop());
-+        return;
-+      }
-+      context.go(Destinations.serverSelect);
-+    },
-     child: _buildContent(context),
-   );
+-    child: _buildContent(context),
+-  );
++  Widget build(BuildContext context) {
++    // SOULFLIX: locked, there is no server picker behind the user list, so
++    // Back leaves the app: Android closes it, and on iOS and tvOS Back
++    // (Menu) is left to the system, so no scope intercepts it.
++    if (SoulflixLock.isLocked) {
++      if (!PlatformDetection.isAndroid) return _buildContent(context);
++      return SignInBackScope(
++        onBack: () => unawaited(SystemNavigator.pop()),
++        child: _buildContent(context),
++      );
++    }
++    return SignInBackScope(
++      onBack: () => context.go(Destinations.serverSelect),
++      child: _buildContent(context),
++    );
++  }
  
-@@ -418,6 +429,7 @@ class _ServerScreenState extends State<ServerScreen> {
+   Widget _buildContent(BuildContext context) {
+     if (_isLoading) {
+@@ -418,11 +434,12 @@ class _ServerScreenState extends State<ServerScreen> {
                    onPressed: () =>
                        context.go('${Destinations.login}?serverId=${server.id}'),
                  ),
+-                _pillButton(
+-                  icon: Icons.home,
+-                  label: l10n.selectServer,
+-                  onPressed: () => context.go(Destinations.serverSelect),
+-                ),
 +                if (!SoulflixLock.isLocked)
-                 _pillButton(
-                   icon: Icons.home,
-                   label: l10n.selectServer,
-@@ -490,6 +502,7 @@ class _ServerScreenState extends State<ServerScreen> {
++                  _pillButton(
++                    icon: Icons.home,
++                    label: l10n.selectServer,
++                    onPressed: () => context.go(Destinations.serverSelect),
++                  ),
+               ],
+             ),
+           ],
+@@ -490,14 +507,15 @@ class _ServerScreenState extends State<ServerScreen> {
                  onPressed: _signingIn ? null : () => _onUserTap(user),
                ),
              const SizedBox(height: 4),
+-            TextButton(
+-              onPressed: () => context.go(Destinations.serverSelect),
+-              style: TextButton.styleFrom(
+-                foregroundColor: AppColorScheme.onSurface.withValues(alpha: 0.78),
+-                minimumSize: const Size(0, 44),
 +            if (!SoulflixLock.isLocked)
-             TextButton(
-               onPressed: () => context.go(Destinations.serverSelect),
-               style: TextButton.styleFrom(
++              TextButton(
++                onPressed: () => context.go(Destinations.serverSelect),
++                style: TextButton.styleFrom(
++                  foregroundColor: AppColorScheme.onSurface.withValues(alpha: 0.78),
++                  minimumSize: const Size(0, 44),
++                ),
++                child: Text(l10n.selectServer),
+               ),
+-              child: Text(l10n.selectServer),
+-            ),
+           ],
+         ),
+       ),
 diff --git a/lib/ui/screens/auth/server_select_screen.dart b/lib/ui/screens/auth/server_select_screen.dart
 index 538adb682133b19e5d872dcdc0eb64300637841f..9edcabe40e90b1f784ccef3878290ce09de07dad 100644
 --- a/lib/ui/screens/auth/server_select_screen.dart

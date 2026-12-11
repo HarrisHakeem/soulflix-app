@@ -351,15 +351,77 @@ def login_edits(root: Path) -> None:
          "  void _navigateBack() {\n"
          "    final server = _server;\n"
          "    if (server == null || widget.backToServerList) {\n",
+         "  /// SOULFLIX: locked, with no user list behind this screen, there is\n"
+         "  /// nothing to go back to (no server picker), so Back leaves the app and\n"
+         "  /// the screen shows no Back button.\n"
+         "  bool get _backLeavesApp =>\n"
+         "      SoulflixLock.isLocked && (_server == null || widget.backToServerList);\n"
+         "\n"
+         "  /// Android closes the app on Back; on iOS and tvOS Back (Menu) is left to\n"
+         "  /// the system, so no scope intercepts it.\n"
+         "  Widget _backScope({required Widget child}) {\n"
+         "    if (_backLeavesApp && !PlatformDetection.isAndroid) return child;\n"
+         "    return SignInBackScope(onBack: _navigateBack, child: child);\n"
+         "  }\n"
+         "\n"
          "  void _navigateBack() {\n"
          "    final server = _server;\n"
-         "    // SOULFLIX: there is no server picker to go back to, so with no user\n"
-         "    // list behind this screen Back leaves the app.\n"
-         "    if (SoulflixLock.isLocked && (server == null || widget.backToServerList)) {\n"
-         "      unawaited(SystemNavigator.pop());\n"
+         "    if (_backLeavesApp) {\n"
+         "      if (PlatformDetection.isAndroid) unawaited(SystemNavigator.pop());\n"
          "      return;\n"
          "    }\n"
          "    if (server == null || widget.backToServerList) {\n")
+    edit(root, rel,
+         "      return SignInBackScope(\n"
+         "        onBack: _navigateBack,\n"
+         "        child: const Scaffold(body: Center(child: CircularProgressIndicator())),\n",
+         "      return _backScope(\n"
+         "        child: const Scaffold(body: Center(child: CircularProgressIndicator())),\n")
+    edit(root, rel,
+         "    return SignInBackScope(\n"
+         "      onBack: _navigateBack,\n"
+         "      child: LoginScaffold(\n",
+         "    return _backScope(\n"
+         "      child: LoginScaffold(\n")
+    edit(root, rel,
+         "        const SizedBox(height: 24),\n"
+         "        _buildActionButton(\n"
+         "          label: l10n.back,\n"
+         "          focusNode: _backFocus,\n"
+         "          onPressed: _navigateBack,\n"
+         "        ),\n",
+         "        if (!_backLeavesApp) ...[\n"
+         "          const SizedBox(height: 24),\n"
+         "          _buildActionButton(\n"
+         "            label: l10n.back,\n"
+         "            focusNode: _backFocus,\n"
+         "            onPressed: _navigateBack,\n"
+         "          ),\n"
+         "        ],\n")
+    edit(root, rel,
+         "          children: [\n"
+         "            _buildActionButton(\n"
+         "              label: l10n.back,\n"
+         "              focusNode: _backFocus,\n"
+         "              onPressed: _navigateBack,\n"
+         "            ),\n",
+         "          children: [\n"
+         "            if (!_backLeavesApp)\n"
+         "              _buildActionButton(\n"
+         "                label: l10n.back,\n"
+         "                focusNode: _backFocus,\n"
+         "                onPressed: _navigateBack,\n"
+         "              ),\n")
+
+
+def only_when_unlocked(root: Path, rel: str, block: str, indent: str) -> None:
+    """Puts `if (!SoulflixLock.isLocked)` before a list element [block] (each
+    line starting with [indent]), indented as dart format does."""
+    lines = block.splitlines(keepends=True)
+    if not all(l.startswith(indent) for l in lines):
+        raise PatchError(f"{rel}: block is not indented by {len(indent)}")
+    edit(root, rel, block,
+         f"{indent}if (!SoulflixLock.isLocked)\n" + "".join("  " + l for l in lines))
 
 
 def server_screen_edits(root: Path) -> None:
@@ -370,31 +432,43 @@ def server_screen_edits(root: Path) -> None:
     insert_after(root, rel, "import '../../../l10n/app_localizations.dart';\n",
                  IMPORT_FROM_SCREENS)
     edit(root, rel,
-         "    onBack: () => context.go(Destinations.serverSelect),\n",
-         "    onBack: () {\n"
-         "      // SOULFLIX: no server picker behind the user list when locked.\n"
-         "      if (SoulflixLock.isLocked) {\n"
-         "        unawaited(SystemNavigator.pop());\n"
-         "        return;\n"
-         "      }\n"
-         "      context.go(Destinations.serverSelect);\n"
-         "    },\n")
-    edit(root, rel,
-         "                _pillButton(\n"
-         "                  icon: Icons.home,\n"
-         "                  label: l10n.selectServer,\n",
-         "                if (!SoulflixLock.isLocked)\n"
-         "                _pillButton(\n"
-         "                  icon: Icons.home,\n"
-         "                  label: l10n.selectServer,\n")
-    edit(root, rel,
-         "            const SizedBox(height: 4),\n"
-         "            TextButton(\n"
-         "              onPressed: () => context.go(Destinations.serverSelect),\n",
-         "            const SizedBox(height: 4),\n"
-         "            if (!SoulflixLock.isLocked)\n"
-         "            TextButton(\n"
-         "              onPressed: () => context.go(Destinations.serverSelect),\n")
+         "  Widget build(BuildContext context) => SignInBackScope(\n"
+         "    onBack: () => context.go(Destinations.serverSelect),\n"
+         "    child: _buildContent(context),\n"
+         "  );\n",
+         "  Widget build(BuildContext context) {\n"
+         "    // SOULFLIX: locked, there is no server picker behind the user list, so\n"
+         "    // Back leaves the app: Android closes it, and on iOS and tvOS Back\n"
+         "    // (Menu) is left to the system, so no scope intercepts it.\n"
+         "    if (SoulflixLock.isLocked) {\n"
+         "      if (!PlatformDetection.isAndroid) return _buildContent(context);\n"
+         "      return SignInBackScope(\n"
+         "        onBack: () => unawaited(SystemNavigator.pop()),\n"
+         "        child: _buildContent(context),\n"
+         "      );\n"
+         "    }\n"
+         "    return SignInBackScope(\n"
+         "      onBack: () => context.go(Destinations.serverSelect),\n"
+         "      child: _buildContent(context),\n"
+         "    );\n"
+         "  }\n")
+    only_when_unlocked(root, rel,
+                       "                _pillButton(\n"
+                       "                  icon: Icons.home,\n"
+                       "                  label: l10n.selectServer,\n"
+                       "                  onPressed: () => context.go(Destinations.serverSelect),\n"
+                       "                ),\n",
+                       "                ")
+    only_when_unlocked(root, rel,
+                       "            TextButton(\n"
+                       "              onPressed: () => context.go(Destinations.serverSelect),\n"
+                       "              style: TextButton.styleFrom(\n"
+                       "                foregroundColor: AppColorScheme.onSurface.withValues(alpha: 0.78),\n"
+                       "                minimumSize: const Size(0, 44),\n"
+                       "              ),\n"
+                       "              child: Text(l10n.selectServer),\n"
+                       "            ),\n",
+                       "            ")
 
 
 def user_menu_edits(root: Path) -> None:

@@ -339,6 +339,45 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('no_back_button_when_locked_on_first_launch', (tester) async {
+    // First launch: no stored users, so the picker opens the sign in with
+    // nothing behind it. There is no server picker to go back to, so there
+    // is no Back button (Back is left to the system / closes the app).
+    await pumpApp(tester, Destinations.serverSelect);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(tester.widget<LoginScreen>(find.byType(LoginScreen)).backToServerList,
+        isTrue);
+
+    // Quick Connect is shown first...
+    expect(find.text('123 456'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, l10n.back), findsNothing);
+
+    // ...and the password form has none either.
+    final passwordToggle = find.widgetWithText(OutlinedButton, l10n.password);
+    await tester.ensureVisible(passwordToggle);
+    await tester.tap(passwordToggle);
+    await settle(tester);
+    expect(find.widgetWithText(OutlinedButton, l10n.signIn), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, l10n.back), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('back button stays when a user list is behind the sign in', (
+    tester,
+  ) async {
+    saved = [_soulflixServer];
+
+    await pumpApp(
+      tester,
+      '${Destinations.login}?serverId=${_soulflixServer.id}',
+    );
+
+    expect(find.widgetWithText(OutlinedButton, l10n.back), findsOneWidget);
+
+    await unmount(tester);
+  });
+
   testWidgets('quick_connect_button_visible', (tester) async {
     saved = [_soulflixServer];
 
