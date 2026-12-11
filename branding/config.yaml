@@ -1,6 +1,6 @@
 app_name: SOULFLIX
 # Placeholder until the Apple developer team is confirmed.
-bundle_id: com.otkusupply.soulflix
+bundle_id: com.hakeemharris.soulflix  # individual Apple account (see docs/toolchain.md)
 upstream_tag: "3.1.1"
 bottom_tabs: [home, search, discover]
 theme_file: branding/theme.json
