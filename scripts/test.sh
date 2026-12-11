@@ -54,6 +54,18 @@ baseline() {
   return "$rc"
 }
 
+# SOULFLIX_SERVER_URL from branding/private.env (last assignment wins).
+server_url() {
+  local url
+  url=$(sed -n 's/^[[:space:]]*SOULFLIX_SERVER_URL[[:space:]]*=[[:space:]]*//p' branding/private.env |
+    tail -n 1 | sed 's/[[:space:]]*$//')
+  if [ -z "$url" ]; then
+    echo "branding/private.env does not set SOULFLIX_SERVER_URL" >&2
+    return 1
+  fi
+  printf '%s' "$url"
+}
+
 main() {
   # Homebrew's flutter (and friends) when this runs outside a login shell.
   if [ -x /opt/homebrew/bin/brew ]; then
@@ -65,7 +77,13 @@ main() {
     return 1
   fi
   run python3 scripts/apply_branding.py || return 1
-  (cd build && run flutter pub get && run flutter test) || return 1
+  # The server URL is compiled in (lib/soulflix/soulflix_lock.dart). It is
+  # passed here but not echoed, so it stays out of build-logs/.
+  local url
+  url=$(server_url) || return 1
+  (cd build && run flutter pub get &&
+    echo "== $(date '+%Y-%m-%d %H:%M:%S') flutter test --dart-define=SOULFLIX_SERVER_URL=<from branding/private.env>" &&
+    flutter test --dart-define=SOULFLIX_SERVER_URL="$url") || return 1
 }
 
 if [ "${1:-}" = "--baseline" ]; then
