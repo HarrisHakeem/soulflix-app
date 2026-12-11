@@ -3432,6 +3432,45 @@ index 31a682a8d2c5a7348b8d9086e2f829387b12b8e3..061fed35b389112c72aca991aed08430
      "@appTitle": {
          "description": "The application title"
      },
+diff --git a/lib/playback/mpris_service.dart b/lib/playback/mpris_service.dart
+index 9c5ff200d1d904677070672b6b17aa2b212bd9b1..050f48a4bb2e8bddd57affeee56d416c6f4cf5ee 100644
+--- a/lib/playback/mpris_service.dart
++++ b/lib/playback/mpris_service.dart
+@@ -372,7 +372,7 @@ class _MprisPlayer extends DBusObject {
+       case 'HasTrackList':
+         return const DBusBoolean(false);
+       case 'Identity':
+-        return const DBusString('Moonfin');
++        return const DBusString('SOULFLIX');
+       case 'DesktopEntry':
+         // Flatpak names the desktop entry after the ID it was installed under.
+         return DBusString(
+diff --git a/lib/playback/remote_media_notification_service.dart b/lib/playback/remote_media_notification_service.dart
+index d0aa26c50940ca8cef54182b54e63b4d00c6ca3f..4bac31f3918a1a2cea9174a39165251747035130 100644
+--- a/lib/playback/remote_media_notification_service.dart
++++ b/lib/playback/remote_media_notification_service.dart
+@@ -561,7 +561,7 @@ class RemoteMediaNotificationService {
+       sessionId: sessionId,
+       jellyfinSessionId: sessionId,
+       itemId: itemId,
+-      title: nowPlaying['Name'] as String? ?? 'Moonfin',
++      title: nowPlaying['Name'] as String? ?? 'SOULFLIX',
+       subtitle: _formatSubtitle(
+         type: type,
+         mediaType: mediaType,
+diff --git a/lib/ui/screens/after_hours/after_hours_screen.dart b/lib/ui/screens/after_hours/after_hours_screen.dart
+index cb1bbd99a8ddc2850fca030914ed5ab070186283..9ed7756c2f3c677f1d79d51f1bfcfb47a622da19 100644
+--- a/lib/ui/screens/after_hours/after_hours_screen.dart
++++ b/lib/ui/screens/after_hours/after_hours_screen.dart
+@@ -369,7 +369,7 @@ class _TvMenuState extends State<_TvMenu> {
+                     child: Column(
+                       crossAxisAlignment: CrossAxisAlignment.start,
+                       children: [
+-                        const AhKicker('Moonfin'),
++                        const AhKicker('SOULFLIX'),
+                         Text(
+                           l10n.afterHoursTitle,
+                           style: ahDisplay(46, color: K.gold),
 diff --git a/lib/ui/screens/auth/server_select_screen.dart b/lib/ui/screens/auth/server_select_screen.dart
 index 225444d541aaa3a3cde6bcf97aa0f99dcdfce19a..538adb682133b19e5d872dcdc0eb64300637841f 100644
 --- a/lib/ui/screens/auth/server_select_screen.dart
@@ -3524,6 +3563,34 @@ index aa5a0e7b2ccd3d26f5632f1f8bde92fe000e2337..a7e6e11d3b56308e7f510a58c197fcbd
            _SectionHeader(l10n.settingsLegal),
            adaptiveListSection(
              children: [
+diff --git a/lib/ui/widgets/remote_control_dialog.dart b/lib/ui/widgets/remote_control_dialog.dart
+index d7e98a24c8d974dd0f8e1420da10d3d90fa61e95..b3a5732c2627b7b98927bc0cf6e8b47b18f2a991 100644
+--- a/lib/ui/widgets/remote_control_dialog.dart
++++ b/lib/ui/widgets/remote_control_dialog.dart
+@@ -15,6 +15,12 @@ import 'overlay_sheet.dart';
+ import 'remote_search_sheet.dart';
+ import 'remote_navigation_pad.dart';
+ 
++/// Moonfin and builds of it (SOULFLIX) share the receiver behaviour.
++bool _isCoreClient(String? client) {
++  final c = (client ?? '').toLowerCase();
++  return c.contains('moonfin') || c.contains('soulflix');
++}
++
+ // The media notification can ask for the sheet while it is already open, or
+ // before the route has built it.
+ bool _remoteControlOpening = false;
+@@ -503,9 +509,7 @@ class _RemoteControlSheetState extends State<_RemoteControlSheet>
+               '',
+           // Moonfin's receivers replace the phrase. Others may insert text,
+           // so leave their SendString as an explicit one-shot send.
+-          liveUpdates: (session['Client']?.toString() ?? '')
+-              .toLowerCase()
+-              .contains('moonfin'),
++          liveUpdates: _isCoreClient(session['Client']?.toString()),
+           connected: _searchConnected,
+         ),
+       );
 diff --git a/pubspec.yaml b/pubspec.yaml
 index 834e82f3d4261e5f4ddb7f1498b2f68851108b39..5e22786bac48e092179f6c75db814ebf5391ef77 100644
 --- a/pubspec.yaml

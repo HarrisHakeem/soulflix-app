@@ -267,6 +267,29 @@ def identity_edits(root: Path, app_name: str, bundle_id: str) -> None:
     # Fallback profile name when the server returns none.
     edit(root, "lib/ui/screens/auth/server_select_screen.dart",
          ": 'Moonfin User',", f": '{app_name} User',")
+    # Other SOULFLIX devices replace the phrase in live remote search just like
+    # Moonfin's (same code), so keep that on now the client name changed.
+    edit(root, "lib/ui/widgets/remote_control_dialog.dart",
+         "          liveUpdates: (session['Client']?.toString() ?? '')\n"
+         "              .toLowerCase()\n"
+         "              .contains('moonfin'),\n",
+         "          liveUpdates: _isCoreClient(session['Client']?.toString()),\n")
+    edit(root, "lib/ui/widgets/remote_control_dialog.dart",
+         "import 'remote_navigation_pad.dart';\n",
+         "import 'remote_navigation_pad.dart';\n\n"
+         "/// Moonfin and builds of it (SOULFLIX) share the receiver behaviour.\n"
+         "bool _isCoreClient(String? client) {\n"
+         "  final c = (client ?? '').toLowerCase();\n"
+         f"  return c.contains('moonfin') || c.contains('{app_name.lower()}');\n"
+         "}\n")
+    # Remaining user-visible literals.
+    edit(root, "lib/ui/screens/after_hours/after_hours_screen.dart",
+         "const AhKicker('Moonfin'),", f"const AhKicker('{app_name}'),")
+    edit(root, "lib/playback/remote_media_notification_service.dart",
+         "title: nowPlaying['Name'] as String? ?? 'Moonfin',",
+         f"title: nowPlaying['Name'] as String? ?? '{app_name}',")
+    edit(root, "lib/playback/mpris_service.dart",
+         "return const DBusString('Moonfin');", f"return const DBusString('{app_name}');")
     # Client name the Jellyfin server shows in Dashboard > Devices / Activity.
     src = (root / "lib/di/injection.dart").read_text()
     a = src.index("String _clientName() {")

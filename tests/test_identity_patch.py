@@ -67,3 +67,19 @@ def test_committed_patch_has_the_en_pass():
     # Exclusions are really kept.
     assert '"settingsSupportMoonfin": "Support SOULFLIX"' not in patch
     assert "Moonbase" not in "".join(l for l in patch.splitlines() if l.startswith("+") and "SOULFLIX" in l)
+
+
+def test_live_remote_search_still_works_between_soulflix_devices():
+    """remote_control_dialog keys live search off the client name, which is now SOULFLIX."""
+    patch = (REPO / "branding" / "patches" / "01-identity.patch").read_text()
+    block = patch.split("diff --git a/lib/ui/widgets/remote_control_dialog.dart")[1].split("diff --git")[0]
+    assert "+          liveUpdates: _isCoreClient(session['Client']?.toString())," in block
+    assert "+  return c.contains('moonfin') || c.contains('soulflix');" in block
+
+
+def test_leftover_user_visible_literals_rebranded():
+    patch = (REPO / "branding" / "patches" / "01-identity.patch").read_text()
+    for line in ("+                        const AhKicker('SOULFLIX'),",
+                 "+      title: nowPlaying['Name'] as String? ?? 'SOULFLIX',",
+                 "+        return const DBusString('SOULFLIX');"):
+        assert line in patch, line
