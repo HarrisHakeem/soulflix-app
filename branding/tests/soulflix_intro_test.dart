@@ -177,13 +177,31 @@ void main() {
       LogicalKeyboardKey.escape,
     ]) {
       testWidgets('remote ${key.debugName} skips the intro', (tester) async {
-        await tester.pumpWidget(const SoulflixIntro(child: Text('app')));
+        var appKeys = 0;
+        await tester.pumpWidget(
+          SoulflixIntro(
+            child: Focus(
+              autofocus: true,
+              onKeyEvent: (node, event) {
+                if (event is KeyDownEvent) appKeys++;
+                return KeyEventResult.handled;
+              },
+              child: const Text('app'),
+            ),
+          ),
+        );
         await tester.pump(const Duration(milliseconds: 200));
         expect(_intro, findsOneWidget);
 
         await tester.sendKeyEvent(key);
         await tester.pump();
         expect(_intro, findsNothing);
+        // The key ended the intro and stopped there: the app's focused
+        // widget never saw it...
+        expect(appKeys, 0);
+        // ...but it sees the next one.
+        await tester.sendKeyEvent(key);
+        expect(appKeys, 1);
       });
     }
 

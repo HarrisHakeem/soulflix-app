@@ -41,7 +41,7 @@ def test_generator_is_deterministic_and_matches_the_committed_patch():
 
 def test_patch_touches_only_main_and_the_new_widget():
     files = re.findall(r"^diff --git a/(\S+) ", PATCH_TEXT, re.M)
-    assert files == [INTRO_DART, MAIN]
+    assert sorted(files) == sorted([INTRO_DART, MAIN])
     assert "--- /dev/null" in _block(INTRO_DART)
     assert "index 0000000000000000000000000000000000000000.." in _block(INTRO_DART)  # --full-index
 
@@ -67,9 +67,10 @@ def test_main_wraps_the_app_and_changes_nothing_else():
     "static const reducedMotionHold = Duration(milliseconds: 500);",
     "static bool debugDisabled = false;",
     "static void debugReset() {",
-    "MediaQuery.maybeDisableAnimationsOf(context) ?? false;",
-    "HardwareKeyboard.instance.addHandler(_onKey);",
-    "HardwareKeyboard.instance.removeHandler(_onKey);",
+    "_still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;",
+    "FocusManager.instance.addEarlyKeyEventHandler(_onKey);",
+    "FocusManager.instance.removeEarlyKeyEventHandler(_onKey);",
+    "return KeyEventResult.handled;",
     "Future<bool> didPopRoute() async {",
     "_deadlineTimer = Timer(SoulflixIntro.deadline, _finish);",
     "behavior: HitTestBehavior.opaque,",

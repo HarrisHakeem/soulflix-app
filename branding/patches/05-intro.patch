@@ -1,0 +1,303 @@
+diff --git a/lib/main.dart b/lib/main.dart
+index 4f5e9154e2b15a401a4210eda27b49f6ccfc92f0..da85ade0a85d58bee5a3a3e019277c1c4845cdd2 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -14,6 +14,7 @@ import 'package:screen_retriever/screen_retriever.dart';
+ import 'package:window_manager/window_manager.dart';
+ 
+ import 'app.dart';
++import 'soulflix/soulflix_intro.dart';
+ import 'data/models/aggregated_item.dart';
+ import 'background/watch_next_background.dart' as watch_next_bg;
+ import 'data/services/carplay_service.dart';
+@@ -1049,7 +1050,8 @@ void main() async {
+ 
+   DeviceHinge.init();
+ 
+-  runApp(const MoonfinApp());
++  // SOULFLIX: the launch intro plays over the app while it starts.
++  runApp(const SoulflixIntro(child: MoonfinApp()));
+ }
+ 
+ /// Startup work that runs after the first frame. The internal order matters:
+diff --git a/lib/soulflix/soulflix_intro.dart b/lib/soulflix/soulflix_intro.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..23ae8389e8777319c8f6f3970725fd07e81ebb2b
+--- /dev/null
++++ b/lib/soulflix/soulflix_intro.dart
+@@ -0,0 +1,275 @@
++// SOULFLIX: the launch intro. main() wraps the app in it, so it plays once
++// per cold start over whatever the app shows first, while the app starts
++// underneath. Silent. Added by 05-intro.patch.
++import 'dart:async';
++import 'dart:math' as math;
++
++import 'package:flutter/foundation.dart' show visibleForTesting;
++import 'package:flutter/services.dart';
++import 'package:flutter/widgets.dart';
++
++/// Plays the SOULFLIX wordmark over [child] the first time it is built in
++/// this process, then gets out of the way. [child] is built at once, below
++/// the intro, so nothing the app does at startup waits for it.
++class SoulflixIntro extends StatefulWidget {
++  const SoulflixIntro({super.key, required this.child});
++
++  final Widget child;
++
++  static const background = Color(0xFF0A0A0C);
++  static const accent = Color(0xFFDE0506);
++  static const logoAsset = 'assets/images/logo_and_text.png';
++
++  /// The animation, start to finish.
++  static const total = Duration(milliseconds: 1800);
++
++  /// Ends the intro whatever else happens (no frames drawn, slow decode).
++  static const deadline = Duration(milliseconds: 2000);
++
++  /// With animations turned off: the still logo, this long.
++  static const reducedMotionHold = Duration(milliseconds: 500);
++
++  static const overlayKey = Key('soulflix-intro');
++
++  /// Tests that pump the app root can turn the intro off.
++  @visibleForTesting
++  static bool debugDisabled = false;
++
++  static bool _played = false;
++
++  /// Forgets that the intro has played, as a new process would.
++  @visibleForTesting
++  static void debugReset() {
++    _played = false;
++    debugDisabled = false;
++  }
++
++  @override
++  State<SoulflixIntro> createState() => _SoulflixIntroState();
++}
++
++/// What the intro looks like [ms] milliseconds in.
++class SoulflixIntroFrame {
++  const SoulflixIntroFrame({
++    required this.logo,
++    required this.scale,
++    required this.glow,
++    required this.overlay,
++  });
++
++  static const riseMs = 600.0;
++  static const glowStartMs = 550.0;
++  static const glowMs = 600.0;
++  static const fadeStartMs = 1400.0;
++  static const fadeMs = 400.0;
++  static const totalMs = 1800.0;
++
++  /// The wordmark's opacity, 0-1.
++  final double logo;
++
++  /// The wordmark's scale, 0.85-1.
++  final double scale;
++
++  /// The red glow behind the wordmark, 0-1.
++  final double glow;
++
++  /// The whole intro's opacity over the app, 1 then down to 0.
++  final double overlay;
++
++  static const still = SoulflixIntroFrame(
++    logo: 1,
++    scale: 1,
++    glow: 0,
++    overlay: 1,
++  );
++
++  factory SoulflixIntroFrame.at(double ms) {
++    double unit(double x) => x < 0 ? 0 : (x > 1 ? 1 : x);
++    // Ease out (cubic): quick at first, settling into place.
++    final rise = 1 - math.pow(1 - unit(ms / riseMs), 3).toDouble();
++    final pulse = unit((ms - glowStartMs) / glowMs);
++    final glow = pulse <= 0 || pulse >= 1 ? 0.0 : math.sin(math.pi * pulse);
++    // Smoothstep out to the app.
++    final out = unit((ms - fadeStartMs) / fadeMs);
++    return SoulflixIntroFrame(
++      logo: rise,
++      scale: 0.85 + 0.15 * rise,
++      glow: glow,
++      overlay: 1 - out * out * (3 - 2 * out),
++    );
++  }
++}
++
++class _SoulflixIntroState extends State<SoulflixIntro>
++    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
++  bool _showing = false;
++  bool _started = false;
++  bool _still = false;
++  AnimationController? _controller;
++  Timer? _deadlineTimer;
++  Timer? _holdTimer;
++
++  @override
++  void initState() {
++    super.initState();
++    if (SoulflixIntro._played || SoulflixIntro.debugDisabled) return;
++    SoulflixIntro._played = true;
++    _showing = true;
++    FocusManager.instance.addEarlyKeyEventHandler(_onKey);
++    WidgetsBinding.instance.addObserver(this);
++    _deadlineTimer = Timer(SoulflixIntro.deadline, _finish);
++  }
++
++  @override
++  void didChangeDependencies() {
++    super.didChangeDependencies();
++    if (!_showing || _started) return;
++    _started = true;
++    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
++    if (_still) {
++      _holdTimer = Timer(SoulflixIntro.reducedMotionHold, _finish);
++      return;
++    }
++    _controller = AnimationController(vsync: this, duration: SoulflixIntro.total)
++      ..addStatusListener((status) {
++        if (status == AnimationStatus.completed) _finish();
++      })
++      ..forward();
++  }
++
++  /// Any key or remote button skips the intro (select, enter and back
++  /// included). Runs before the focus tree, and the key stops here: it does
++  /// not also press whatever the app below has focused, and back does not
++  /// leave the app.
++  KeyEventResult _onKey(KeyEvent event) {
++    if (!_showing) return KeyEventResult.ignored;
++    // After this dispatch: not while the focus manager walks its handlers.
++    if (event is KeyDownEvent) scheduleMicrotask(_finish);
++    return KeyEventResult.handled;
++  }
++
++  /// System back while the intro shows skips it rather than leaving the app.
++  @override
++  Future<bool> didPopRoute() async {
++    if (!_showing) return false;
++    _finish();
++    return true;
++  }
++
++  void _stopListening() {
++    _deadlineTimer?.cancel();
++    _holdTimer?.cancel();
++    _controller?.stop();
++    FocusManager.instance.removeEarlyKeyEventHandler(_onKey);
++    WidgetsBinding.instance.removeObserver(this);
++  }
++
++  void _finish() {
++    if (!_showing) return;
++    _stopListening();
++    if (mounted) {
++      setState(() => _showing = false);
++    } else {
++      _showing = false;
++    }
++  }
++
++  @override
++  void dispose() {
++    if (_showing) _stopListening();
++    _controller?.dispose();
++    super.dispose();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return Directionality(
++      textDirection: TextDirection.ltr,
++      child: Stack(
++        fit: StackFit.expand,
++        children: [
++          widget.child,
++          if (_showing) _overlay(),
++        ],
++      ),
++    );
++  }
++
++  Widget _overlay() {
++    final controller = _controller;
++    final Widget frame;
++    if (_still || controller == null) {
++      frame = _frame(_still ? SoulflixIntroFrame.still : SoulflixIntroFrame.at(0));
++    } else {
++      frame = AnimatedBuilder(
++        animation: controller,
++        builder: (context, _) => _frame(
++          SoulflixIntroFrame.at(controller.value * SoulflixIntroFrame.totalMs),
++        ),
++      );
++    }
++    return GestureDetector(
++      key: SoulflixIntro.overlayKey,
++      behavior: HitTestBehavior.opaque,
++      onTap: _finish,
++      child: Semantics(label: 'SOULFLIX', child: frame),
++    );
++  }
++
++  Widget _frame(SoulflixIntroFrame f) {
++    return Opacity(
++      opacity: f.overlay,
++      child: ColoredBox(
++        color: SoulflixIntro.background,
++        child: LayoutBuilder(
++          builder: (context, box) {
++            final width = math.min(box.maxWidth * 0.62, 520.0);
++            return Center(
++              child: Transform.scale(
++                scale: f.scale,
++                child: Stack(
++                  alignment: Alignment.center,
++                  clipBehavior: Clip.none,
++                  children: [
++                    SizedBox.square(
++                      dimension: width * 1.1,
++                      child: DecoratedBox(
++                        decoration: BoxDecoration(
++                          gradient: RadialGradient(
++                            colors: [
++                              SoulflixIntro.accent.withValues(
++                                alpha: 0.45 * f.glow,
++                              ),
++                              SoulflixIntro.accent.withValues(alpha: 0),
++                            ],
++                          ),
++                        ),
++                      ),
++                    ),
++                    Opacity(
++                      opacity: f.logo,
++                      child: Image.asset(
++                        SoulflixIntro.logoAsset,
++                        width: width,
++                        fit: BoxFit.contain,
++                        errorBuilder: (context, error, stack) => Text(
++                          'SOULFLIX',
++                          style: TextStyle(
++                            color: SoulflixIntro.accent,
++                            fontSize: width / 7,
++                            fontWeight: FontWeight.w900,
++                            letterSpacing: 2,
++                          ),
++                        ),
++                      ),
++                    ),
++                  ],
++                ),
++              ),
++            );
++          },
++        ),
++      ),
++    );
++  }
++}
