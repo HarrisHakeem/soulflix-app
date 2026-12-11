@@ -1,0 +1,23 @@
+# Generated image assets -> where they go in the branded tree.
+# `from` is relative to branding/assets/generated/ (written by
+# scripts/make_assets.py); `to` is relative to the branded tree (build/).
+# A directory entry copies every file under it to the same relative path.
+# apply_branding.py fails if a source is missing or a destination folder
+# does not exist in upstream. File names match upstream's own, so these
+# replace upstream's Moonfin images instead of adding new ones.
+
+# iOS app icon set (names from AppIcon.appiconset/Contents.json).
+- from: ios/AppIcon.appiconset
+  to: ios/Runner/Assets.xcassets/AppIcon.appiconset
+# iOS native launch image (wordmark on the dark LaunchScreen.storyboard).
+- from: ios/LaunchImage.imageset
+  to: ios/Runner/Assets.xcassets/LaunchImage.imageset
+# tvOS layered icons (Front = S, Back = dark) and Top Shelf images.
+- from: tvos/AppIcon.brandassets
+  to: tvos/Runner/Assets.xcassets/AppIcon.brandassets
+# Android launcher icons (mipmap-*) and the Android TV banner (drawable-nodpi).
+- from: android/res
+  to: android/app/src/main/res
+# In-app logo (startup, sign-in, About, screensaver) and the splash image.
+- from: flutter/images
+  to: assets/images

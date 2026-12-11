@@ -159,3 +159,78 @@ def test_cli_exits_0_on_success(layout):
         "--map", str(MINI_MAP),
     ])
     assert code == 0
+
+
+# --- Asset copy (branding/assets-map.yaml) -----------------------------------
+
+def _asset_layout(layout: dict[str, Path], entries: str) -> Path:
+    gen = layout["branding"] / "assets" / "generated"
+    (gen / "ios").mkdir(parents=True)
+    (gen / "ios" / "icon.png").write_bytes(b"NEW-ICON")
+    (gen / "set").mkdir()
+    (gen / "set" / "a.png").write_bytes(b"A")
+    (gen / "set" / "screens").mkdir()
+    (gen / "set" / "screens" / "b.png").write_bytes(b"B")
+    (layout["branding"] / "assets-map.yaml").write_text(entries)
+    return gen
+
+
+def test_assets_are_copied_over_upstream_files(layout):
+    _asset_layout(layout, (
+        "- from: ios/icon.png\n  to: ios/Runner/Info.plist\n"
+        "- from: set\n  to: lib/ui\n"
+    ))
+    run(layout)
+    out = layout["out"]
+    assert (out / "ios/Runner/Info.plist").read_bytes() == b"NEW-ICON"
+    assert (out / "lib/ui/a.png").read_bytes() == b"A"
+    assert (out / "lib/ui/screens/b.png").read_bytes() == b"B"
+    # Upstream's own files beside them are kept.
+    assert (out / "lib/ui/screens/home/home_screen.dart").exists()
+
+
+def test_missing_asset_source_raises(layout):
+    _asset_layout(layout, "- from: ios/nope.png\n  to: ios/Runner/icon.png\n")
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    msg = str(exc.value)
+    assert "ios/nope.png" in msg
+    assert "ios/Runner/icon.png" in msg
+
+
+def test_missing_asset_destination_dir_raises(layout):
+    _asset_layout(layout, "- from: ios/icon.png\n  to: tvos/Runner/Assets.xcassets/icon.png\n")
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    msg = str(exc.value)
+    assert "ios/icon.png" in msg
+    assert "tvos/Runner/Assets.xcassets/icon.png" in msg
+
+
+def test_directory_asset_with_missing_destination_subdir_raises(layout):
+    # set/sub/b.png would need lib/ui/sub/, which upstream does not have.
+    _asset_layout(layout, "- from: set\n  to: lib/ui\n")
+    sub = layout["branding"] / "assets" / "generated" / "set" / "sub"
+    sub.mkdir()
+    (sub / "b.png").write_bytes(b"B")
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    assert "sub/b.png" in str(exc.value)
+
+
+def test_malformed_assets_map_raises(layout):
+    _asset_layout(layout, "ios/icon.png: ios/Runner/icon.png\n")
+    with pytest.raises(BrandingError) as exc:
+        run(layout)
+    assert "assets-map.yaml" in str(exc.value)
+
+
+def test_cli_exits_1_when_asset_target_missing(layout, capsys):
+    _asset_layout(layout, "- from: ios/icon.png\n  to: android/app/icon.png\n")
+    code = main([
+        "--upstream", str(FIXTURE), "--out", str(layout["out"]),
+        "--branding", str(layout["branding"]), "--private-env", str(layout["env"]),
+        "--map", str(MINI_MAP),
+    ])
+    assert code == 1
+    assert "android/app/icon.png" in capsys.readouterr().err

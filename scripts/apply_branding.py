@@ -3,7 +3,8 @@
 
 Steps: fresh copy of upstream into `out` (without .git), check every path in
 branding/upstream-map.yaml exists, apply branding/patches/NN-*.patch in sorted
-order with `git apply --3way`, copy branding/tests/* into out/test/, and write
+order with `git apply --3way`, copy generated image assets over upstream's
+per branding/assets-map.yaml, copy branding/tests/* into out/test/, and write
 out/.soulflix.env from the private env file. The server URL is only ever
 written to out/ (which lives under the gitignored build/).
 """
@@ -66,6 +67,50 @@ def _check_out_is_safe(out: Path, upstream: Path, branding: Path) -> None:
             raise BrandingError(f"refusing to replace {out}: it is or contains {other}")
 
 
+def _load_asset_map(asset_map: Path) -> list[tuple[str, str]]:
+    try:
+        data = yaml.safe_load(asset_map.read_text()) or []
+    except yaml.YAMLError as e:
+        raise BrandingError(f"{asset_map} is not valid YAML: {e}") from e
+    ok = isinstance(data, list) and all(
+        isinstance(e, dict) and set(e) == {"from", "to"}
+        and isinstance(e["from"], str) and isinstance(e["to"], str)
+        for e in data
+    )
+    if not ok:
+        raise BrandingError(f"{asset_map} must be a list of {{from: <asset>, to: <path in out>}} entries")
+    return [(e["from"], e["to"]) for e in data]
+
+
+def _copy_assets(branding: Path, out: Path) -> None:
+    """Copy branding/assets/generated/<from> to out/<to>.
+
+    A file entry replaces one file; a directory entry copies every file under
+    it to the same relative path under `to`. The destination folder must
+    already exist in upstream, so an upstream rename fails loudly instead of
+    leaving the new asset somewhere nothing reads it.
+    """
+    asset_map = branding / "assets-map.yaml"
+    if not asset_map.is_file():
+        return
+    gen = branding / "assets" / "generated"
+    for src_rel, dest_rel in _load_asset_map(asset_map):
+        src = gen / src_rel
+        if not src.exists():
+            raise BrandingError(f"asset '{src_rel}' (for {dest_rel}) not found in {gen}")
+        if src.is_dir():
+            pairs = [(f, Path(dest_rel) / f.relative_to(src), f"{src_rel}/{f.relative_to(src).as_posix()}")
+                     for f in sorted(src.rglob("*")) if f.is_file()]
+        else:
+            pairs = [(src, Path(dest_rel), src_rel)]
+        for f, dest, label in pairs:
+            target = out / dest
+            if not target.parent.is_dir():
+                raise BrandingError(
+                    f"asset '{label}' target folder is missing in upstream: {dest.as_posix()}")
+            shutil.copyfile(f, target)
+
+
 def _git(out: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", *_GIT_ID, *args], cwd=out, capture_output=True, text=True)
 
@@ -116,7 +161,10 @@ def apply_branding(
                 detail = (r.stderr or r.stdout).strip()
                 raise BrandingError(f"patch {patch.name} does not apply: {detail}")
 
-    # 4. SOULFLIX's own tests join the upstream test suite.
+    # 4. Generated icons/logos over upstream's binary assets.
+    _copy_assets(branding, out)
+
+    # 5. SOULFLIX's own tests join the upstream test suite.
     tests_dir = branding / "tests"
     if tests_dir.is_dir():
         dest = out / "test"
@@ -127,7 +175,7 @@ def apply_branding(
             else:
                 shutil.copy2(item, dest / item.name)
 
-    # 5. The only place the server URL is written.
+    # 6. The only place the server URL is written.
     env_out = out / ".soulflix.env"
     env_out.write_text(env_text)
     os.chmod(env_out, 0o600)
