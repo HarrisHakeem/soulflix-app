@@ -155,7 +155,7 @@ def test_version_json_schema():
     assert data == {
         "version": "1.0.0",
         "build": 1,
-        "apk_url": "https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/soulflix.apk",
+        "apk_url": "https://github.com/HarrisHakeem/soulflix-app/releases/latest/download/soulflix.apk",
     }
     assert list(data) == ["version", "build", "apk_url"]
     assert re.fullmatch(r"\d+\.\d+\.\d+", data["version"])
@@ -163,18 +163,15 @@ def test_version_json_schema():
     assert data["apk_url"].startswith("https://") and data["apk_url"].endswith(".apk")
 
 
-def test_release_check_flags_the_placeholder_url_in_this_patch(tmp_path):
-    problems = check_release_ready(REPO / "branding/patches")
-    mine = [p for p in problems if p.startswith("06-update-check.patch:")]
-    assert mine and all("REPLACE_ME" in p for p in mine), problems
-    assert any("version.json" in p for p in mine)
-    # release/version.json is scanned too.
-    assert any(p.startswith("release/version.json:1:") for p in
-               check_release_ready(REPO / "branding/patches", REPO / "release"))
-    # And with the placeholder filled in, the patch is clean.
+def test_release_check_passes_now_the_repo_url_is_filled_in(tmp_path):
+    # The real repo (HarrisHakeem/soulflix-app) replaced the placeholder.
+    assert "github.com/HarrisHakeem/soulflix-app/releases/latest/download/version.json" in PATCH_TEXT
+    assert check_release_ready(REPO / "branding/patches", REPO / "release") == []
+    # A placeholder sneaking back in is still caught.
     (tmp_path / "06-update-check.patch").write_text(
-        PATCH_TEXT.replace("REPLACE_ME", "soul"), encoding="utf-8")
-    assert check_release_ready(tmp_path) == []
+        PATCH_TEXT.replace("HarrisHakeem", "REPLACE_ME"), encoding="utf-8")
+    problems = check_release_ready(tmp_path)
+    assert problems and all("REPLACE_ME" in p for p in problems), problems
 
 
 def test_dart_test_has_the_required_cases():

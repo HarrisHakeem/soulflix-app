@@ -16,7 +16,7 @@ adding a second one:
     would have offered Moonfin's release to SOULFLIX users. It now fetches
     SoulflixUpdate.url (release/version.json served from the public repo's
     Releases; set with --dart-define=SOULFLIX_UPDATE_URL=..., default
-    https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/version.json,
+    https://github.com/HarrisHakeem/soulflix-app/releases/latest/download/version.json,
     which scripts/release_check.py refuses to ship), compares versions with
     SoulflixUpdate.isNewer, and offers version.json's apk_url. Its other
     rules stay: at most one check a day (stored with upstream's preference
@@ -75,7 +75,7 @@ EN_ARB = chips.EN_ARB
 EN_GB_ARB = chips.EN_GB_ARB
 L10N_BASE = chips.L10N_BASE
 
-DEFAULT_URL = "https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/version.json"
+DEFAULT_URL = "https://github.com/HarrisHakeem/soulflix-app/releases/latest/download/version.json"
 
 # New strings, in order; they follow 04's last key. (key, English text, description,
 # placeholder names). A {name} in the text is a String placeholder.
@@ -158,7 +158,7 @@ class SoulflixRelease {
 
 abstract final class SoulflixUpdate {
   static const defaultUrl =
-      'https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/version.json';
+      'https://github.com/HarrisHakeem/soulflix-app/releases/latest/download/version.json';
 
   /// Where version.json is. Release builds pass
   /// --dart-define=SOULFLIX_UPDATE_URL=<the public repo's version.json URL>.

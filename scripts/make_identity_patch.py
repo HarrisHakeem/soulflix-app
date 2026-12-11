@@ -23,7 +23,7 @@ import yaml
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
-SOURCE_URL = "https://github.com/REPLACE_ME/soulflix-app"  # TODO: real repo URL
+SOURCE_URL = "https://github.com/HarrisHakeem/soulflix-app"
 MIN_APPLE_OS = 18.0
 VERSION = "1.0.0+1"
 

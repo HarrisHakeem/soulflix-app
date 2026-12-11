@@ -3494,14 +3494,14 @@ index 225444d541aaa3a3cde6bcf97aa0f99dcdfce19a..538adb682133b19e5d872dcdc0eb6430
              context,
            ).textTheme.bodySmall?.copyWith(color: _loginForeground(0.4)),
 diff --git a/lib/ui/screens/settings/panel/about_category_screen.dart b/lib/ui/screens/settings/panel/about_category_screen.dart
-index aa5a0e7b2ccd3d26f5632f1f8bde92fe000e2337..a7e6e11d3b56308e7f510a58c197fcbd71daaa2a 100644
+index aa5a0e7b2ccd3d26f5632f1f8bde92fe000e2337..3295dac20444c262104e604f071f7512650598a8 100644
 --- a/lib/ui/screens/settings/panel/about_category_screen.dart
 +++ b/lib/ui/screens/settings/panel/about_category_screen.dart
 @@ -1,5 +1,8 @@
  part of '../settings_side_panel.dart';
  
 +// SOULFLIX source code (GPL-3.0 requires offering it).
-+const _soulflixSourceUrl = 'https://github.com/REPLACE_ME/soulflix-app';
++const _soulflixSourceUrl = 'https://github.com/HarrisHakeem/soulflix-app';
 +
  class _AboutCategoryScreen extends StatelessWidget {
    const _AboutCategoryScreen();

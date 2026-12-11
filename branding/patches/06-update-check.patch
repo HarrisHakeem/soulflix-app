@@ -2576,7 +2576,7 @@ index 9ad88e1d7f83747cd957a271ec1466289736946a..80ff18ca3cb74b3a10451b66dd765afb
      return '快速连接不可用：$detail';
 diff --git a/lib/soulflix/soulflix_update.dart b/lib/soulflix/soulflix_update.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..8679bca0a4b8f211c4b3631fa1b80e38774a64e2
+index 0000000000000000000000000000000000000000..c7a7f76ba27c6f02990833b8feccb62886e77687
 --- /dev/null
 +++ b/lib/soulflix/soulflix_update.dart
 @@ -0,0 +1,135 @@
@@ -2630,7 +2630,7 @@ index 0000000000000000000000000000000000000000..8679bca0a4b8f211c4b3631fa1b80e38
 +
 +abstract final class SoulflixUpdate {
 +  static const defaultUrl =
-+      'https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/version.json';
++      'https://github.com/HarrisHakeem/soulflix-app/releases/latest/download/version.json';
 +
 +  /// Where version.json is. Release builds pass
 +  /// --dart-define=SOULFLIX_UPDATE_URL=<the public repo's version.json URL>.
