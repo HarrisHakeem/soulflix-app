@@ -1,0 +1,1344 @@
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index e31d52bfb71eacefc407b9ef8a1ea48c423f4ca9..40e7999e35b73dee7b31acb2df2d0dc1dd772778 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -171,6 +171,14 @@
+   "@signInTooManySessions": {
+     "description": "SOULFLIX sign in error when the locked server refuses the account with a 403: the session limit (too many devices), or an access schedule or disabled account, which Jellyfin doesn't tell apart outside development"
+   },
++  "homeShowsChip": "Shows",
++  "@homeShowsChip": {
++    "description": "SOULFLIX Home chip (phones) that opens the first TV shows library"
++  },
++  "homeCategoriesChip": "Categories",
++  "@homeCategoriesChip": {
++    "description": "SOULFLIX Home chip (phones) that opens the genre list for all libraries"
++  },
+   "quickConnectUnavailable": "QuickConnect unavailable: {detail}",
+   "@quickConnectUnavailable": {
+     "description": "Quick Connect generic error message",
+diff --git a/lib/l10n/app_en_GB.arb b/lib/l10n/app_en_GB.arb
+index 871235dc81f650f6d332be6652c4b3fe13a65759..9aa0b07dbaaf967cd5fde4b4e8c1a41f82d0802d 100644
+--- a/lib/l10n/app_en_GB.arb
++++ b/lib/l10n/app_en_GB.arb
+@@ -12783,5 +12783,7 @@
+     "@seerrDownloadFailed": {
+         "description": "Label on the Seerr download bar when the download client reports the download as failed"
+     },
+-    "signInTooManySessions": "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul."
++    "signInTooManySessions": "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul.",
++    "homeShowsChip": "Shows",
++    "homeCategoriesChip": "Categories"
+ }
+diff --git a/lib/l10n/app_localizations.dart b/lib/l10n/app_localizations.dart
+index 8bd59d8229db1e37681a662b5db5b886390b80e8..7850fba860a4d667b7e537bff12cadd00c76fec0 100644
+--- a/lib/l10n/app_localizations.dart
++++ b/lib/l10n/app_localizations.dart
+@@ -442,6 +442,18 @@ abstract class AppLocalizations {
+   /// **'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.'**
+   String get signInTooManySessions;
+ 
++  /// SOULFLIX Home chip (phones) that opens the first TV shows library
++  ///
++  /// In en, this message translates to:
++  /// **'Shows'**
++  String get homeShowsChip;
++
++  /// SOULFLIX Home chip (phones) that opens the genre list for all libraries
++  ///
++  /// In en, this message translates to:
++  /// **'Categories'**
++  String get homeCategoriesChip;
++
+   /// Quick Connect generic error message
+   ///
+   /// In en, this message translates to:
+diff --git a/lib/l10n/app_localizations_af.dart b/lib/l10n/app_localizations_af.dart
+index 065dc9d3776a68f10fbb873043d35a41594cb9ec..5aea903b7865a72bc9346dd134a178b19e439e6d 100644
+--- a/lib/l10n/app_localizations_af.dart
++++ b/lib/l10n/app_localizations_af.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsAf extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nie beskikbaar nie: $detail';
+diff --git a/lib/l10n/app_localizations_ar.dart b/lib/l10n/app_localizations_ar.dart
+index 1e0b141975a203e3c1b1d6ce46995a8e35a7edac..878d5c6cd403c4078b891a794dd6ae51ce3d69e0 100644
+--- a/lib/l10n/app_localizations_ar.dart
++++ b/lib/l10n/app_localizations_ar.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsAr extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect غير متاح: $detail';
+diff --git a/lib/l10n/app_localizations_be.dart b/lib/l10n/app_localizations_be.dart
+index 5d574705ef1e9d2375964d09c61de61726073b6b..cb8287b1b654cee0e62a80f4a0b1fedfcb8113b7 100644
+--- a/lib/l10n/app_localizations_be.dart
++++ b/lib/l10n/app_localizations_be.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsBe extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недаступны: $detail';
+diff --git a/lib/l10n/app_localizations_bg.dart b/lib/l10n/app_localizations_bg.dart
+index 3f3f69f0be2e7d56afea06d113a08c2637689e52..b9a52958fb447e58ac11776b8ae5808b42ece4c8 100644
+--- a/lib/l10n/app_localizations_bg.dart
++++ b/lib/l10n/app_localizations_bg.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsBg extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect не е наличен: $detail';
+diff --git a/lib/l10n/app_localizations_bn.dart b/lib/l10n/app_localizations_bn.dart
+index 99e3b4057c354c8e538974da63f0f42414821725..8d875ab9ae14ece355d067339d9dda6a28f88ffd 100644
+--- a/lib/l10n/app_localizations_bn.dart
++++ b/lib/l10n/app_localizations_bn.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsBn extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect অনুপলব্ধ: $detail';
+diff --git a/lib/l10n/app_localizations_ca.dart b/lib/l10n/app_localizations_ca.dart
+index 2fdc6b86e1fb0230ef5470bcf0cd8a2768ae9515..f876c87a7a9a07d896e06029eab0348122b0db89 100644
+--- a/lib/l10n/app_localizations_ca.dart
++++ b/lib/l10n/app_localizations_ca.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsCa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect no disponible: $detail';
+diff --git a/lib/l10n/app_localizations_cs.dart b/lib/l10n/app_localizations_cs.dart
+index af1d7aa2455c91e765411156fc8be85158655508..23bf92fe15c54d24f60390c9c2911c877184924d 100644
+--- a/lib/l10n/app_localizations_cs.dart
++++ b/lib/l10n/app_localizations_cs.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsCs extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect není k dispozici: $detail';
+diff --git a/lib/l10n/app_localizations_cy.dart b/lib/l10n/app_localizations_cy.dart
+index f49dd2f3005fbd92025fd6caf78fc26d7fe14fcc..eeec575351149ad41d2fe8db1355a10b89d21716 100644
+--- a/lib/l10n/app_localizations_cy.dart
++++ b/lib/l10n/app_localizations_cy.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsCy extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Nid yw QuickConnect ar gael: $detail';
+diff --git a/lib/l10n/app_localizations_da.dart b/lib/l10n/app_localizations_da.dart
+index cab43cc5058de0535786bd38cb81eb0422aa84ea..61eb154eb4be7e4d0b0421ff1ed5a7c0fe527bd9 100644
+--- a/lib/l10n/app_localizations_da.dart
++++ b/lib/l10n/app_localizations_da.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsDa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect er ikke tilgængelig: $detail';
+diff --git a/lib/l10n/app_localizations_de.dart b/lib/l10n/app_localizations_de.dart
+index 7f800f15d3bdcb55eee856ad4b16e33425840f78..70c0c316f4b1c4553114717822410732b26477d0 100644
+--- a/lib/l10n/app_localizations_de.dart
++++ b/lib/l10n/app_localizations_de.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsDe extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect nicht verfügbar: $detail';
+diff --git a/lib/l10n/app_localizations_el.dart b/lib/l10n/app_localizations_el.dart
+index 96017d0ce6df7a5faab236a3f4cdb5c531f32a9f..4954974a702a20dfe9869a7ab75b186cc718b867 100644
+--- a/lib/l10n/app_localizations_el.dart
++++ b/lib/l10n/app_localizations_el.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsEl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Το QuickConnect δεν είναι διαθέσιμο: $detail';
+diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
+index 900afd0c557c07fff7355d2a4e22fc63534328e7..4a460abdf71e10ccd4eb32940bb21141cde04e93 100644
+--- a/lib/l10n/app_localizations_en.dart
++++ b/lib/l10n/app_localizations_en.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsEn extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect unavailable: $detail';
+@@ -30761,4 +30767,10 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+   @override
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
++
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
+ }
+diff --git a/lib/l10n/app_localizations_eo.dart b/lib/l10n/app_localizations_eo.dart
+index c2a8262d81599ebeff926e4755b855b5d649c36a..a8b851133688598a4bb5c7ba095fc63e6666955a 100644
+--- a/lib/l10n/app_localizations_eo.dart
++++ b/lib/l10n/app_localizations_eo.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsEo extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nedisponebla: $detail';
+diff --git a/lib/l10n/app_localizations_es.dart b/lib/l10n/app_localizations_es.dart
+index dba69c946e589c9f8a17c31c15a5a8909faf9b56..a2a67f3285f5ca88d5067bbc0cbe26550585d281 100644
+--- a/lib/l10n/app_localizations_es.dart
++++ b/lib/l10n/app_localizations_es.dart
+@@ -137,6 +137,12 @@ class AppLocalizationsEs extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect no disponible: $detail';
+diff --git a/lib/l10n/app_localizations_et.dart b/lib/l10n/app_localizations_et.dart
+index a9aa609151fa897ce29233d1be962113f4172c0f..bab4f650f49b2a88202bcb3ac62b93604d05c7bc 100644
+--- a/lib/l10n/app_localizations_et.dart
++++ b/lib/l10n/app_localizations_et.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsEt extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect pole saadaval: $detail';
+diff --git a/lib/l10n/app_localizations_fa.dart b/lib/l10n/app_localizations_fa.dart
+index 12609e321da0470e56b44f9adf686e184aee78cf..8b705cc621b581ced9048adc4484d7cebec8cf7e 100644
+--- a/lib/l10n/app_localizations_fa.dart
++++ b/lib/l10n/app_localizations_fa.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsFa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect در دسترس نیست: $detail';
+diff --git a/lib/l10n/app_localizations_fi.dart b/lib/l10n/app_localizations_fi.dart
+index 8bb2bbe9c775536e772c69812aaae107696150d2..123fbe694d8eb7c341d93bdd6deac6e2eb7c201e 100644
+--- a/lib/l10n/app_localizations_fi.dart
++++ b/lib/l10n/app_localizations_fi.dart
+@@ -134,6 +134,12 @@ class AppLocalizationsFi extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Pikayhdistys ei käytettävissä: $detail';
+diff --git a/lib/l10n/app_localizations_fr.dart b/lib/l10n/app_localizations_fr.dart
+index f894bf6f5b15b8ef05be8da261316aa23b9a2898..b69ca10195b1c97c61a1fcaf29aa38aeaa3251b7 100644
+--- a/lib/l10n/app_localizations_fr.dart
++++ b/lib/l10n/app_localizations_fr.dart
+@@ -134,6 +134,12 @@ class AppLocalizationsFr extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect indisponible : $detail';
+diff --git a/lib/l10n/app_localizations_gl.dart b/lib/l10n/app_localizations_gl.dart
+index 1bc061d1caba259e7eca90753418d10bf498498a..2ee3ef8efc74d4751c8b0325b4cbced1de2fcc80 100644
+--- a/lib/l10n/app_localizations_gl.dart
++++ b/lib/l10n/app_localizations_gl.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsGl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect non dispoñible: $detail';
+diff --git a/lib/l10n/app_localizations_he.dart b/lib/l10n/app_localizations_he.dart
+index e88041520993c936bc8e6489775bd65c6c0c7160..bd9a5fbbfd05da79423d55645442c5a3f4513128 100644
+--- a/lib/l10n/app_localizations_he.dart
++++ b/lib/l10n/app_localizations_he.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsHe extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect אינו זמין: $detail';
+diff --git a/lib/l10n/app_localizations_hi.dart b/lib/l10n/app_localizations_hi.dart
+index 7e11ce664b98e0554543b1cb0f4b516b9c280e6e..68ca46d3b5e3de1ae11138f8b77a8675a93fdc41 100644
+--- a/lib/l10n/app_localizations_hi.dart
++++ b/lib/l10n/app_localizations_hi.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsHi extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect उपलब्ध नहीं: $detail';
+diff --git a/lib/l10n/app_localizations_hr.dart b/lib/l10n/app_localizations_hr.dart
+index 6236f8da150616d34b55d066d5dbe78f5cee8b68..b6f3ae4002be4912a06360b69a590c304cc46b00 100644
+--- a/lib/l10n/app_localizations_hr.dart
++++ b/lib/l10n/app_localizations_hr.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsHr extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nije dostupan: $detail';
+diff --git a/lib/l10n/app_localizations_hu.dart b/lib/l10n/app_localizations_hu.dart
+index 0113522412515599976599d3f68bb9a05e1266e8..1e09d17f59891c1d64a51f2e4c01b78cfb8cdc53 100644
+--- a/lib/l10n/app_localizations_hu.dart
++++ b/lib/l10n/app_localizations_hu.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsHu extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nem érhető el: $detail';
+diff --git a/lib/l10n/app_localizations_id.dart b/lib/l10n/app_localizations_id.dart
+index bf4e9a24f673e3765a20e5f1c958600fd5575dca..dc9fbf88f7c2566b5ff539425fe71ecfb775a3d7 100644
+--- a/lib/l10n/app_localizations_id.dart
++++ b/lib/l10n/app_localizations_id.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsId extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect tidak tersedia: $detail';
+diff --git a/lib/l10n/app_localizations_it.dart b/lib/l10n/app_localizations_it.dart
+index 0e43198a3df7f0ea712a232c0548ae15493f74e5..a366610b7e9502e07e24121647069881f81267a6 100644
+--- a/lib/l10n/app_localizations_it.dart
++++ b/lib/l10n/app_localizations_it.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsIt extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect non disponibile: $detail';
+diff --git a/lib/l10n/app_localizations_ja.dart b/lib/l10n/app_localizations_ja.dart
+index 5632d93902bfd4094eba52597187312e833639d1..72f72b8edacdebb67ce84745c077b6b747c58198 100644
+--- a/lib/l10n/app_localizations_ja.dart
++++ b/lib/l10n/app_localizations_ja.dart
+@@ -132,6 +132,12 @@ class AppLocalizationsJa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect を利用できません: $detail';
+diff --git a/lib/l10n/app_localizations_kk.dart b/lib/l10n/app_localizations_kk.dart
+index e714c15863d84675d5bd70c523242f613e7a03a5..87f90324f74c72a12a45c29e970ced1bfc77744d 100644
+--- a/lib/l10n/app_localizations_kk.dart
++++ b/lib/l10n/app_localizations_kk.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsKk extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect қолжетімсіз: $detail';
+diff --git a/lib/l10n/app_localizations_kn.dart b/lib/l10n/app_localizations_kn.dart
+index f04e6b9b7d01daf6898b0672e7fcb7a1613a7469..7b4834c7c12f2a0f8d718ec139ed10c3a061ee06 100644
+--- a/lib/l10n/app_localizations_kn.dart
++++ b/lib/l10n/app_localizations_kn.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsKn extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ಲಭ್ಯವಿಲ್ಲ: $detail';
+diff --git a/lib/l10n/app_localizations_ko.dart b/lib/l10n/app_localizations_ko.dart
+index a3939362f6b3fe11e059d7869b205d5147b37d2b..623310c0c6e057db1f63e56ffe96c3e7174a19b9 100644
+--- a/lib/l10n/app_localizations_ko.dart
++++ b/lib/l10n/app_localizations_ko.dart
+@@ -130,6 +130,12 @@ class AppLocalizationsKo extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Quick Connect를 사용할 수 없습니다: $detail';
+diff --git a/lib/l10n/app_localizations_lt.dart b/lib/l10n/app_localizations_lt.dart
+index 61978473f2791eaec88ccc977f1c8c42be0297a3..b057d10b562cc7561c9418e04c3178d50bde116c 100644
+--- a/lib/l10n/app_localizations_lt.dart
++++ b/lib/l10n/app_localizations_lt.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsLt extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nepasiekiamas: $detail';
+diff --git a/lib/l10n/app_localizations_lv.dart b/lib/l10n/app_localizations_lv.dart
+index d16c23eb8f1d9e665dfae8a3a0adfb5d019f0436..d3bb2d32708eabcc1a81d4ae716e890078833c32 100644
+--- a/lib/l10n/app_localizations_lv.dart
++++ b/lib/l10n/app_localizations_lv.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsLv extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nav pieejams: $detail';
+diff --git a/lib/l10n/app_localizations_mk.dart b/lib/l10n/app_localizations_mk.dart
+index 072e605bb2b13eda2e4e276b6de940e9a711efc0..66ae1a22b7d2bc0f1d05473e261fb4e176e4eaba 100644
+--- a/lib/l10n/app_localizations_mk.dart
++++ b/lib/l10n/app_localizations_mk.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsMk extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect е недостапен: $detail';
+diff --git a/lib/l10n/app_localizations_ml.dart b/lib/l10n/app_localizations_ml.dart
+index f5e5e0cde9a7d4eb53dc68e27ccea7f00a81e53a..5a4068d5ad6acf688d992b2cd79a1dcb83800c2f 100644
+--- a/lib/l10n/app_localizations_ml.dart
++++ b/lib/l10n/app_localizations_ml.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsMl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ലഭ്യമല്ല: $detail';
+diff --git a/lib/l10n/app_localizations_mn.dart b/lib/l10n/app_localizations_mn.dart
+index 13e14e2e0cf462c97c872ca034cad9ad82f0f8cc..8803b80f7e5b6c4ea00288da6a18672ae4a41b38 100644
+--- a/lib/l10n/app_localizations_mn.dart
++++ b/lib/l10n/app_localizations_mn.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsMn extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect боломжгүй: $detail';
+diff --git a/lib/l10n/app_localizations_nb.dart b/lib/l10n/app_localizations_nb.dart
+index 90b718e16d2faf2b02b230c39d4bc8e188a62a57..4108ff42765c976909af5e7960a9424dc3a1b8f0 100644
+--- a/lib/l10n/app_localizations_nb.dart
++++ b/lib/l10n/app_localizations_nb.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsNb extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hurtigkobling er utilgjengelig: $detail';
+diff --git a/lib/l10n/app_localizations_nl.dart b/lib/l10n/app_localizations_nl.dart
+index 841edd2151b65d3e15812beb4578ea7b1691a5be..77504b39d174395d3a651b563491fd7542693bc1 100644
+--- a/lib/l10n/app_localizations_nl.dart
++++ b/lib/l10n/app_localizations_nl.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsNl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect niet beschikbaar: $detail';
+diff --git a/lib/l10n/app_localizations_pa.dart b/lib/l10n/app_localizations_pa.dart
+index 2b504c461077b5cebc586b20d7d805454c35b39e..9f21555b17619731ec0e24b7260c924ee241c4f2 100644
+--- a/lib/l10n/app_localizations_pa.dart
++++ b/lib/l10n/app_localizations_pa.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsPa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ਉਪਲਬਧ ਨਹੀਂ: $detail';
+diff --git a/lib/l10n/app_localizations_pl.dart b/lib/l10n/app_localizations_pl.dart
+index 966f89cbcd52260ad3049aff1a79dd3b65a5cf1d..334b82e479976a0574b35dca8b59ab4d63c6d5ad 100644
+--- a/lib/l10n/app_localizations_pl.dart
++++ b/lib/l10n/app_localizations_pl.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsPl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect niedostępne: $detail';
+diff --git a/lib/l10n/app_localizations_pt.dart b/lib/l10n/app_localizations_pt.dart
+index 0fee6187533b7412bc99d2efcc2448ecc17b3754..ab2510fff7c9b5de730e7c3b1995dacde6b428ff 100644
+--- a/lib/l10n/app_localizations_pt.dart
++++ b/lib/l10n/app_localizations_pt.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsPt extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect indisponível: $detail';
+diff --git a/lib/l10n/app_localizations_ro.dart b/lib/l10n/app_localizations_ro.dart
+index fa62c4d459730d108c68029c0ada3f0154ae5464..dc28a545b1b503b8fca2e5f40b0772d1ad7ab889 100644
+--- a/lib/l10n/app_localizations_ro.dart
++++ b/lib/l10n/app_localizations_ro.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsRo extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect indisponibil: $detail';
+diff --git a/lib/l10n/app_localizations_ru.dart b/lib/l10n/app_localizations_ru.dart
+index 24398f4aab57083d3dcb5e79c8df368846dc9e73..d4b6f459f997bc1b1141adb3b7cd479aa73e9f0e 100644
+--- a/lib/l10n/app_localizations_ru.dart
++++ b/lib/l10n/app_localizations_ru.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsRu extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недоступен: $detail';
+diff --git a/lib/l10n/app_localizations_si.dart b/lib/l10n/app_localizations_si.dart
+index 204558d2334181df1e0cc7d8aa9491bd7d318ea0..e262a0048e63a5a77020c15be2e23dd1703f3477 100644
+--- a/lib/l10n/app_localizations_si.dart
++++ b/lib/l10n/app_localizations_si.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSi extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ලබා ගත නොහැක: $detail';
+diff --git a/lib/l10n/app_localizations_sk.dart b/lib/l10n/app_localizations_sk.dart
+index 374d3cc39c404a4e96bfb2cb8d8b75d634d31a86..23a7a302739121fb14e1731ef76804a1f9388b3b 100644
+--- a/lib/l10n/app_localizations_sk.dart
++++ b/lib/l10n/app_localizations_sk.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSk extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nie je dostupný: $detail';
+diff --git a/lib/l10n/app_localizations_sl.dart b/lib/l10n/app_localizations_sl.dart
+index 65e6b3553e89f2e96acf3cd29e3db58246d4264c..6c73b32fdbe786c822ceb1cb7972b2409e66dd80 100644
+--- a/lib/l10n/app_localizations_sl.dart
++++ b/lib/l10n/app_localizations_sl.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ni na voljo: $detail';
+diff --git a/lib/l10n/app_localizations_sq.dart b/lib/l10n/app_localizations_sq.dart
+index 765ee0dd268689c76e76dcc0dea2a44246dc7a8c..aeda9b139856cdba82accc3f5533b7aa8b8651a6 100644
+--- a/lib/l10n/app_localizations_sq.dart
++++ b/lib/l10n/app_localizations_sq.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSq extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect nuk ofrohet: $detail';
+diff --git a/lib/l10n/app_localizations_sr.dart b/lib/l10n/app_localizations_sr.dart
+index 0201ff4a85bf33e06d84dd64765491145e82e8e9..768ab04863ec4265fee7c3e35ac2b2314dd42df5 100644
+--- a/lib/l10n/app_localizations_sr.dart
++++ b/lib/l10n/app_localizations_sr.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSr extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Брзо повезивање није доступно: $detail';
+diff --git a/lib/l10n/app_localizations_sv.dart b/lib/l10n/app_localizations_sv.dart
+index 1c9cd190dc9e334892b09ddfd7d5475cd4528e90..0bdf95091128288bc5fbe279cb92d62c6af645b0 100644
+--- a/lib/l10n/app_localizations_sv.dart
++++ b/lib/l10n/app_localizations_sv.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSv extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect är inte tillgängligt: $detail';
+diff --git a/lib/l10n/app_localizations_sw.dart b/lib/l10n/app_localizations_sw.dart
+index 1bbcd6005eaf9bc30ef9398c7925eabfecfc6640..94bf9f435510d48c97bb18feb58ab804fe869023 100644
+--- a/lib/l10n/app_localizations_sw.dart
++++ b/lib/l10n/app_localizations_sw.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsSw extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect haipatikani: $detail';
+diff --git a/lib/l10n/app_localizations_ta.dart b/lib/l10n/app_localizations_ta.dart
+index 4243d334ab2317465fb86046e1089fce92821a05..6f70cf1320284a317ee811f3d98c1e19929b2f37 100644
+--- a/lib/l10n/app_localizations_ta.dart
++++ b/lib/l10n/app_localizations_ta.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsTa extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect கிடைக்கவில்லை: $detail';
+diff --git a/lib/l10n/app_localizations_te.dart b/lib/l10n/app_localizations_te.dart
+index 7c14e2f9b8116006e49dddd705b3bc521eb6f250..460c21e8cea6d349c69a97b3dbdc8d647c450f48 100644
+--- a/lib/l10n/app_localizations_te.dart
++++ b/lib/l10n/app_localizations_te.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsTe extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect అందుబాటులో లేదు: $detail';
+diff --git a/lib/l10n/app_localizations_th.dart b/lib/l10n/app_localizations_th.dart
+index 52627401be0d6772e0625b0c526b91a357113e5a..94dc0256ba075f4139e81ddc38115c543e295e26 100644
+--- a/lib/l10n/app_localizations_th.dart
++++ b/lib/l10n/app_localizations_th.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsTh extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect ใช้งานไม่ได้: $detail';
+diff --git a/lib/l10n/app_localizations_tl.dart b/lib/l10n/app_localizations_tl.dart
+index 7ce9d519484631a0a4908018be175df10ea9fee1..67eb7abdda4a47a19796005071972c38f6b5bde8 100644
+--- a/lib/l10n/app_localizations_tl.dart
++++ b/lib/l10n/app_localizations_tl.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsTl extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hindi available ang QuickConnect: $detail';
+diff --git a/lib/l10n/app_localizations_tr.dart b/lib/l10n/app_localizations_tr.dart
+index 50d2763b0f010e43fa9e556f2e8a29dcb559f8a5..fcc7962b166cc19ed6882dd5d5bf3995f7cf187f 100644
+--- a/lib/l10n/app_localizations_tr.dart
++++ b/lib/l10n/app_localizations_tr.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsTr extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'Hızlı Bağlantı Kullanılamıyor: $detail';
+diff --git a/lib/l10n/app_localizations_ug.dart b/lib/l10n/app_localizations_ug.dart
+index 0729919c8eaecd3d94be67a96258fa0be50a3ed0..2b0b0722622ae28c12a4f635d3e6d1f7b2de6c3e 100644
+--- a/lib/l10n/app_localizations_ug.dart
++++ b/lib/l10n/app_localizations_ug.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsUg extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect نى ئىشلەتكىلى بولمايدۇ: $detail';
+diff --git a/lib/l10n/app_localizations_uk.dart b/lib/l10n/app_localizations_uk.dart
+index 313951379d0a56ea79c2cd2a381e963e5247747e..11e7f45974a27833e7039e75ae5d2a893a1f1f99 100644
+--- a/lib/l10n/app_localizations_uk.dart
++++ b/lib/l10n/app_localizations_uk.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsUk extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect недоступний: $detail';
+diff --git a/lib/l10n/app_localizations_vi.dart b/lib/l10n/app_localizations_vi.dart
+index 8be37f683f53e5240943dded1ec03b08d3e7fd72..69d0755c1409ed74f0f35a98ee919f0065aca32a 100644
+--- a/lib/l10n/app_localizations_vi.dart
++++ b/lib/l10n/app_localizations_vi.dart
+@@ -133,6 +133,12 @@ class AppLocalizationsVi extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect không có sẵn: $detail';
+diff --git a/lib/l10n/app_localizations_yue.dart b/lib/l10n/app_localizations_yue.dart
+index 8e59d69a7440a93c2650a7ac5770680fb8e1d59e..94b08e592f519d4904e782acfc4ddae9ae877dae 100644
+--- a/lib/l10n/app_localizations_yue.dart
++++ b/lib/l10n/app_localizations_yue.dart
+@@ -132,6 +132,12 @@ class AppLocalizationsYue extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return 'QuickConnect 用唔到：$detail';
+diff --git a/lib/l10n/app_localizations_zh.dart b/lib/l10n/app_localizations_zh.dart
+index 8418aa08b259712549dc80d715ce9ac7c50b1c89..9ad88e1d7f83747cd957a271ec1466289736946a 100644
+--- a/lib/l10n/app_localizations_zh.dart
++++ b/lib/l10n/app_localizations_zh.dart
+@@ -129,6 +129,12 @@ class AppLocalizationsZh extends AppLocalizations {
+   String get signInTooManySessions =>
+       'Can\'t sign in — too many devices are signed in, or your account is paused. Ask Soul.';
+ 
++  @override
++  String get homeShowsChip => 'Shows';
++
++  @override
++  String get homeCategoriesChip => 'Categories';
++
+   @override
+   String quickConnectUnavailable(String detail) {
+     return '快速连接不可用：$detail';
+diff --git a/lib/soulflix/soulflix_top_chips.dart b/lib/soulflix/soulflix_top_chips.dart
+new file mode 100644
+index 0000000000000000000000000000000000000000..c92609e9952c0e35472e38044746fb7e725840ba
+--- /dev/null
++++ b/lib/soulflix/soulflix_top_chips.dart
+@@ -0,0 +1,239 @@
++// SOULFLIX: Movies / Shows / Categories chips at the top of Home, on phones
++// only (PlatformDetection.useMobileUi, so not on TV or the desktop layout).
++// Added by 04-top-chips.patch.
++import 'dart:async';
++import 'dart:ui' show ImageFilter;
++
++import 'package:flutter/material.dart';
++import 'package:get_it/get_it.dart';
++import 'package:moonfin_design/moonfin_design.dart';
++
++import '../data/models/aggregated_library.dart';
++import '../data/repositories/multi_server_repository.dart';
++import '../data/repositories/user_views_repository.dart';
++import '../data/services/library_scope_service.dart';
++import '../l10n/app_localizations.dart';
++import '../preference/user_preferences.dart';
++import '../ui/navigation/destinations.dart';
++import '../util/game_library.dart';
++import '../util/platform_detection.dart';
++
++/// The chips for [libraries]: Movies opens the first movies library, Shows the
++/// first TV shows library (each only when there is one), and Categories the
++/// genre list across all libraries. Nothing at all off phones, or when none
++/// of the libraries holds movies or shows.
++class SoulflixTopChips extends StatelessWidget {
++  const SoulflixTopChips({super.key, required this.libraries});
++
++  final List<AggregatedLibrary> libraries;
++
++  static const rowKey = Key('soulflix-top-chips');
++
++  static AggregatedLibrary? _firstOfType(
++    List<AggregatedLibrary> libraries,
++    String collectionType,
++  ) {
++    for (final lib in libraries) {
++      if (lib.collectionType.toLowerCase() == collectionType &&
++          !isGameLibrary(lib.id, lib.collectionType, lib.name)) {
++        return lib;
++      }
++    }
++    return null;
++  }
++
++  /// Whether the genre list has anything to show: it lists movie and series
++  /// genres, which live in movies, TV shows and mixed libraries.
++  static bool _hasGenres(List<AggregatedLibrary> libraries) =>
++      libraries.any((lib) {
++        final type = lib.collectionType.toLowerCase();
++        final videoType =
++            type == 'movies' ||
++            type == 'tvshows' ||
++            type.isEmpty ||
++            type == 'mixed';
++        return videoType && !isGameLibrary(lib.id, lib.collectionType, lib.name);
++      });
++
++  void _open(BuildContext context, String route) {
++    if (!context.mounted) return;
++    context.navigateTopLevel(route);
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    if (!PlatformDetection.useMobileUi) return const SizedBox.shrink();
++    final movies = _firstOfType(libraries, 'movies');
++    final shows = _firstOfType(libraries, 'tvshows');
++    final genres = _hasGenres(libraries);
++    if (movies == null && shows == null && !genres) {
++      return const SizedBox.shrink();
++    }
++    final l10n = AppLocalizations.of(context);
++    final chips = <Widget>[
++      if (movies != null)
++        _SoulflixChip(
++          label: l10n.movies,
++          onTap: () => _open(context, _routeOf(movies)),
++        ),
++      if (shows != null)
++        _SoulflixChip(
++          label: l10n.homeShowsChip,
++          onTap: () => _open(context, _routeOf(shows)),
++        ),
++      if (genres)
++        _SoulflixChip(
++          label: l10n.homeCategoriesChip,
++          onTap: () => _open(context, Destinations.allGenres),
++        ),
++    ];
++    return Padding(
++      key: rowKey,
++      padding: const EdgeInsets.symmetric(horizontal: 16),
++      child: Align(
++        alignment: Alignment.centerLeft,
++        child: SingleChildScrollView(
++          scrollDirection: Axis.horizontal,
++          child: Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              for (var i = 0; i < chips.length; i++) ...[
++                if (i > 0) const SizedBox(width: 8),
++                chips[i],
++              ],
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++
++  /// The route a library tile opens for [lib] (upstream's libraryRoute).
++  static String _routeOf(AggregatedLibrary lib) => libraryRoute(
++    lib.id,
++    lib.collectionType,
++    lib.name,
++    serverId: lib.serverId,
++  );
++}
++
++/// A glass pill: the theme's surface, its card border (SOULFLIX: the web's
++/// `line`), its pill radius and its text colour.
++class _SoulflixChip extends StatelessWidget {
++  const _SoulflixChip({required this.label, required this.onTap});
++
++  final String label;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final spec = ThemeRegistry.active;
++    final radius = spec.borders.chipRadius;
++    Widget chip = Material(
++      color: spec.colors.surface,
++      shape: RoundedRectangleBorder(
++        borderRadius: radius,
++        side: spec.borders.cardBorder,
++      ),
++      clipBehavior: Clip.antiAlias,
++      child: InkWell(
++        onTap: onTap,
++        child: Padding(
++          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
++          child: Text(
++            label,
++            style: TextStyle(
++              color: spec.colors.onSurface,
++              fontSize: 14,
++              fontWeight: FontWeight.w600,
++            ),
++          ),
++        ),
++      ),
++    );
++    if (AppColorScheme.isGlass && GlassSettings.blursBackdrop) {
++      chip = ClipRRect(
++        borderRadius: radius,
++        child: BackdropFilter(
++          filter: ImageFilter.blur(
++            sigmaX: GlassSettings.capSigma(16),
++            sigmaY: GlassSettings.capSigma(16),
++          ),
++          child: chip,
++        ),
++      );
++    }
++    return Semantics(button: true, child: chip);
++  }
++}
++
++/// [SoulflixTopChips] for the signed in user, with the libraries the phone's
++/// Libraries tab shows (see BottomNavController), loaded again when they
++/// change. Tests pass [loadLibraries] and [reloadOn].
++class SoulflixHomeChips extends StatefulWidget {
++  const SoulflixHomeChips({super.key, this.loadLibraries, this.reloadOn});
++
++  final Future<List<AggregatedLibrary>> Function()? loadLibraries;
++  final Listenable? reloadOn;
++
++  @override
++  State<SoulflixHomeChips> createState() => _SoulflixHomeChipsState();
++}
++
++class _SoulflixHomeChipsState extends State<SoulflixHomeChips> {
++  List<AggregatedLibrary> _libraries = const [];
++  Listenable? _listening;
++  int _loadToken = 0;
++
++  @override
++  void initState() {
++    super.initState();
++    if (!PlatformDetection.useMobileUi) return;
++    final getIt = GetIt.instance;
++    _listening =
++        widget.reloadOn ??
++        (getIt.isRegistered<UserViewsRepository>()
++            ? getIt<UserViewsRepository>()
++            : null);
++    _listening?.addListener(_reload);
++    _reload();
++  }
++
++  @override
++  void dispose() {
++    _listening?.removeListener(_reload);
++    super.dispose();
++  }
++
++  void _reload() => unawaited(_load());
++
++  Future<void> _load() async {
++    final token = ++_loadToken;
++    try {
++      final libraries = await (widget.loadLibraries ?? _loadForUser)();
++      if (!mounted || token != _loadToken) return;
++      setState(() => _libraries = libraries);
++    } catch (_) {
++      // Keep what is shown; the next change tries again.
++    }
++  }
++
++  static Future<List<AggregatedLibrary>> _loadForUser() async {
++    final getIt = GetIt.instance;
++    final multiServer =
++        getIt.isRegistered<UserPreferences>() &&
++        getIt<UserPreferences>().get(UserPreferences.enableMultiServerLibraries);
++    if (multiServer && getIt.isRegistered<MultiServerRepository>()) {
++      final libraries = await getIt<MultiServerRepository>()
++          .getAggregatedLibraries();
++      if (!getIt.isRegistered<LibraryScopeService>()) return libraries;
++      return getIt<LibraryScopeService>().withoutHiddenLibraries(libraries);
++    }
++    if (!getIt.isRegistered<UserViewsRepository>()) return const [];
++    return getIt<UserViewsRepository>().getUserViews();
++  }
++
++  @override
++  Widget build(BuildContext context) =>
++      SoulflixTopChips(libraries: _libraries);
++}
+diff --git a/lib/ui/screens/home/home_screen.dart b/lib/ui/screens/home/home_screen.dart
+index f24ba13388fa56dd8f1574e2aa9ef53d73da9f28..b7a29908a82699dbf06f8a92676eb0a581adbd6d 100644
+--- a/lib/ui/screens/home/home_screen.dart
++++ b/lib/ui/screens/home/home_screen.dart
+@@ -113,6 +113,7 @@ import '../syncplay/syncplay_screen.dart';
+ import '../../widgets/seerr/seerr_genre_label.dart';
+ import '../../widgets/skeleton/skeleton_home_row.dart';
+ import '../../widgets/skeleton/skeleton_shimmer.dart';
++import '../../../soulflix/soulflix_top_chips.dart';
+ import '../../../preference/seerr_preferences.dart';
+ 
+ Color get _homeBackground => AppColorScheme.background;
+@@ -4732,6 +4733,13 @@ class _ContentRowsState extends State<_ContentRows>
+     );
+   }
+ 
++  /// SOULFLIX: how far the rows have scrolled, for the top chips.
++  double _soulflixChipsScrollOffset() =>
++      _scrollController.hasClients &&
++          _scrollController.positions.length == 1
++      ? _scrollController.offset
++      : 0.0;
++
+   // Phones pull Home down to refresh it, the same as tapping Home.
+   Widget _pullToRefresh(Widget list) {
+     if (!PlatformDetection.useMobileUi) return list;
+@@ -5212,6 +5220,20 @@ class _ContentRowsState extends State<_ContentRows>
+                 )),
+               ),
+             ),
++        // SOULFLIX: Movies / Shows / Categories at the top of Home on
++        // phones. It scrolls away with the rows but takes no room in the
++        // list, so the row offsets worked out above stay as they are.
++        if (PlatformDetection.useMobileUi)
++          AnimatedBuilder(
++            animation: _scrollController,
++            builder: (context, child) => Positioned(
++              top: safeTop + 8 - _soulflixChipsScrollOffset(),
++              left: 0,
++              right: 0,
++              child: child!,
++            ),
++            child: const SoulflixHomeChips(),
++          ),
+         ValueListenableBuilder<bool>(
+           valueListenable: _infoRevealedNotifier,
+           builder: (context, infoRevealed, _) {
