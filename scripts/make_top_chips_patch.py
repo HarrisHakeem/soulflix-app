@@ -9,8 +9,8 @@ fail loudly if upstream changed, and writes `git diff --cached --full-index`.
     python3 scripts/make_top_chips_patch.py
 
 On phones (PlatformDetection.useMobileUi: hidden on TV and the desktop
-layout) Home gets a row of three glass pill chips at the top, over the media
-bar, scrolling away with the rows:
+layout) Home gets a row of three glass pill chips at the top, inside the
+list's first item (over the media bar, or in the top slot without one):
   - Movies opens the user's first movies library, Shows the first tvshows
     library, through upstream's libraryRoute (what a library tile opens);
   - Categories opens upstream's all-genres screen (Destinations.allGenres,
@@ -97,6 +97,7 @@ CHIPS_SOURCE = """\
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:moonfin_design/moonfin_design.dart';
@@ -263,18 +264,27 @@ class _SoulflixChip extends StatelessWidget {
 /// [SoulflixTopChips] for the signed in user, with the libraries the phone's
 /// Libraries tab shows (see BottomNavController), loaded again when they
 /// change. Tests pass [loadLibraries] and [reloadOn].
+///
+/// It lives in Home's first list item, which the list drops when it scrolls
+/// far away, so the last libraries are kept to show at once when it comes
+/// back (and loaded again behind them).
 class SoulflixHomeChips extends StatefulWidget {
   const SoulflixHomeChips({super.key, this.loadLibraries, this.reloadOn});
 
   final Future<List<AggregatedLibrary>> Function()? loadLibraries;
   final Listenable? reloadOn;
 
+  static List<AggregatedLibrary> _lastLibraries = const [];
+
+  @visibleForTesting
+  static void debugClearCache() => _lastLibraries = const [];
+
   @override
   State<SoulflixHomeChips> createState() => _SoulflixHomeChipsState();
 }
 
 class _SoulflixHomeChipsState extends State<SoulflixHomeChips> {
-  List<AggregatedLibrary> _libraries = const [];
+  List<AggregatedLibrary> _libraries = SoulflixHomeChips._lastLibraries;
   Listenable? _listening;
   int _loadToken = 0;
 
@@ -305,6 +315,7 @@ class _SoulflixHomeChipsState extends State<SoulflixHomeChips> {
     try {
       final libraries = await (widget.loadLibraries ?? _loadForUser)();
       if (!mounted || token != _loadToken) return;
+      SoulflixHomeChips._lastLibraries = libraries;
       setState(() => _libraries = libraries);
     } catch (_) {
       // Keep what is shown; the next change tries again.
@@ -336,34 +347,68 @@ class _SoulflixHomeChipsState extends State<SoulflixHomeChips> {
 # --- edits ----------------------------------------------------------------------
 
 def home_edits(root: Path) -> None:
+    # The chips go inside the list's first item (the media bar, or the top
+    # slot when there is none), so they scroll and fade with it, vertical drags
+    # and pull to refresh still reach the list, and its spinner paints above.
+    # No item changes size, so the row offsets Home works out stay the same.
     rel = HOME
     insert_after(root, rel, "import '../../widgets/skeleton/skeleton_shimmer.dart';\n",
                  "import '../../../soulflix/soulflix_top_chips.dart';\n")
     insert_before(root, rel, "  // Phones pull Home down to refresh it, the same as tapping Home.\n",
-                  "  /// SOULFLIX: how far the rows have scrolled, for the top chips.\n"
-                  "  double _soulflixChipsScrollOffset() =>\n"
-                  "      _scrollController.hasClients &&\n"
-                  "          _scrollController.positions.length == 1\n"
-                  "      ? _scrollController.offset\n"
-                  "      : 0.0;\n"
+                  "  /// SOULFLIX: Movies / Shows / Categories over the top of [child], the\n"
+                  "  /// list's first item, on phones.\n"
+                  "  Widget _soulflixWithTopChips(Widget child, double safeTop) {\n"
+                  "    if (!PlatformDetection.useMobileUi) return child;\n"
+                  "    return Stack(\n"
+                  "      // The item lays out as it would without the chips.\n"
+                  "      fit: StackFit.passthrough,\n"
+                  "      children: [\n"
+                  "        child,\n"
+                  "        Positioned(\n"
+                  "          top: safeTop + 8,\n"
+                  "          left: 0,\n"
+                  "          right: 0,\n"
+                  "          child: const SoulflixHomeChips(),\n"
+                  "        ),\n"
+                  "      ],\n"
+                  "    );\n"
+                  "  }\n"
                   "\n")
-    insert_before(root, rel,
-                  "        ValueListenableBuilder<bool>(\n"
-                  "          valueListenable: _infoRevealedNotifier,\n",
-                  "        // SOULFLIX: Movies / Shows / Categories at the top of Home on\n"
-                  "        // phones. It scrolls away with the rows but takes no room in the\n"
-                  "        // list, so the row offsets worked out above stay as they are.\n"
-                  "        if (PlatformDetection.useMobileUi)\n"
-                  "          AnimatedBuilder(\n"
-                  "            animation: _scrollController,\n"
-                  "            builder: (context, child) => Positioned(\n"
-                  "              top: safeTop + 8 - _soulflixChipsScrollOffset(),\n"
-                  "              left: 0,\n"
-                  "              right: 0,\n"
-                  "              child: child!,\n"
-                  "            ),\n"
-                  "            child: const SoulflixHomeChips(),\n"
-                  "          ),\n")
+    insert_after(root, rel, "    final headerCount = (includeMediaBar ? 1 : 0) + 1;\n",
+                 "    // SOULFLIX: without a media bar the list's top padding becomes the top\n"
+                 "    // slot, which holds the chips (same height, so the rows don't move).\n"
+                 "    final soulflixChipsInTopSlot =\n"
+                 "        PlatformDetection.useMobileUi && !includeMediaBar && !showInfoOverlay;\n")
+    edit(root, rel,
+         "                  padding: EdgeInsets.only(\n"
+         "                    top: listTopPadding,\n",
+         "                  padding: EdgeInsets.only(\n"
+         "                    top: soulflixChipsInTopSlot ? 0.0 : listTopPadding,\n")
+    edit(root, rel,
+         "                                          if (_rowPeek == 0) return bar;\n",
+         "                                          if (_rowPeek == 0) {\n"
+         "                                            return _soulflixWithTopChips(bar, safeTop);\n"
+         "                                          }\n")
+    edit(root, rel,
+         "                                              child: bar,\n",
+         "                                              child: _soulflixWithTopChips(\n"
+         "                                                bar,\n"
+         "                                                safeTop,\n"
+         "                                              ),\n")
+    edit(root, rel,
+         "                    if (index == infoIndex) {\n"
+         "                      return infoPlaceholderHeightBuilder;\n",
+         "                    if (index == infoIndex) {\n"
+         "                      if (soulflixChipsInTopSlot) {\n"
+         "                        return SizedBox(\n"
+         "                          height: listTopPadding,\n"
+         "                          child: _soulflixWithTopChips(\n"
+         "                            const SizedBox.expand(),\n"
+         "                            safeTop,\n"
+         "                          ),\n"
+         "                        );\n"
+         "                      }\n"
+         "                      return infoPlaceholderHeightBuilder;\n")
 
 
 def _dart_str(s: str) -> str:

@@ -1052,16 +1052,17 @@ index 8418aa08b259712549dc80d715ce9ac7c50b1c89..9ad88e1d7f83747cd957a271ec146628
      return '快速连接不可用：$detail';
 diff --git a/lib/soulflix/soulflix_top_chips.dart b/lib/soulflix/soulflix_top_chips.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..c92609e9952c0e35472e38044746fb7e725840ba
+index 0000000000000000000000000000000000000000..6a55d4b68c2a3efb0d3256864d0313c0d8ab98bb
 --- /dev/null
 +++ b/lib/soulflix/soulflix_top_chips.dart
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,250 @@
 +// SOULFLIX: Movies / Shows / Categories chips at the top of Home, on phones
 +// only (PlatformDetection.useMobileUi, so not on TV or the desktop layout).
 +// Added by 04-top-chips.patch.
 +import 'dart:async';
 +import 'dart:ui' show ImageFilter;
 +
++import 'package:flutter/foundation.dart' show visibleForTesting;
 +import 'package:flutter/material.dart';
 +import 'package:get_it/get_it.dart';
 +import 'package:moonfin_design/moonfin_design.dart';
@@ -1228,18 +1229,27 @@ index 0000000000000000000000000000000000000000..c92609e9952c0e35472e38044746fb7e
 +/// [SoulflixTopChips] for the signed in user, with the libraries the phone's
 +/// Libraries tab shows (see BottomNavController), loaded again when they
 +/// change. Tests pass [loadLibraries] and [reloadOn].
++///
++/// It lives in Home's first list item, which the list drops when it scrolls
++/// far away, so the last libraries are kept to show at once when it comes
++/// back (and loaded again behind them).
 +class SoulflixHomeChips extends StatefulWidget {
 +  const SoulflixHomeChips({super.key, this.loadLibraries, this.reloadOn});
 +
 +  final Future<List<AggregatedLibrary>> Function()? loadLibraries;
 +  final Listenable? reloadOn;
 +
++  static List<AggregatedLibrary> _lastLibraries = const [];
++
++  @visibleForTesting
++  static void debugClearCache() => _lastLibraries = const [];
++
 +  @override
 +  State<SoulflixHomeChips> createState() => _SoulflixHomeChipsState();
 +}
 +
 +class _SoulflixHomeChipsState extends State<SoulflixHomeChips> {
-+  List<AggregatedLibrary> _libraries = const [];
++  List<AggregatedLibrary> _libraries = SoulflixHomeChips._lastLibraries;
 +  Listenable? _listening;
 +  int _loadToken = 0;
 +
@@ -1270,6 +1280,7 @@ index 0000000000000000000000000000000000000000..c92609e9952c0e35472e38044746fb7e
 +    try {
 +      final libraries = await (widget.loadLibraries ?? _loadForUser)();
 +      if (!mounted || token != _loadToken) return;
++      SoulflixHomeChips._lastLibraries = libraries;
 +      setState(() => _libraries = libraries);
 +    } catch (_) {
 +      // Keep what is shown; the next change tries again.
@@ -1296,7 +1307,7 @@ index 0000000000000000000000000000000000000000..c92609e9952c0e35472e38044746fb7e
 +      SoulflixTopChips(libraries: _libraries);
 +}
 diff --git a/lib/ui/screens/home/home_screen.dart b/lib/ui/screens/home/home_screen.dart
-index f24ba13388fa56dd8f1574e2aa9ef53d73da9f28..b7a29908a82699dbf06f8a92676eb0a581adbd6d 100644
+index f24ba13388fa56dd8f1574e2aa9ef53d73da9f28..92648a56fd6e052e7421e29f2ecaec10ea2a2bb6 100644
 --- a/lib/ui/screens/home/home_screen.dart
 +++ b/lib/ui/screens/home/home_screen.dart
 @@ -113,6 +113,7 @@ import '../syncplay/syncplay_screen.dart';
@@ -1307,38 +1318,88 @@ index f24ba13388fa56dd8f1574e2aa9ef53d73da9f28..b7a29908a82699dbf06f8a92676eb0a5
  import '../../../preference/seerr_preferences.dart';
  
  Color get _homeBackground => AppColorScheme.background;
-@@ -4732,6 +4733,13 @@ class _ContentRowsState extends State<_ContentRows>
+@@ -4732,6 +4733,25 @@ class _ContentRowsState extends State<_ContentRows>
      );
    }
  
-+  /// SOULFLIX: how far the rows have scrolled, for the top chips.
-+  double _soulflixChipsScrollOffset() =>
-+      _scrollController.hasClients &&
-+          _scrollController.positions.length == 1
-+      ? _scrollController.offset
-+      : 0.0;
++  /// SOULFLIX: Movies / Shows / Categories over the top of [child], the
++  /// list's first item, on phones.
++  Widget _soulflixWithTopChips(Widget child, double safeTop) {
++    if (!PlatformDetection.useMobileUi) return child;
++    return Stack(
++      // The item lays out as it would without the chips.
++      fit: StackFit.passthrough,
++      children: [
++        child,
++        Positioned(
++          top: safeTop + 8,
++          left: 0,
++          right: 0,
++          child: const SoulflixHomeChips(),
++        ),
++      ],
++    );
++  }
 +
    // Phones pull Home down to refresh it, the same as tapping Home.
    Widget _pullToRefresh(Widget list) {
      if (!PlatformDetection.useMobileUi) return list;
-@@ -5212,6 +5220,20 @@ class _ContentRowsState extends State<_ContentRows>
-                 )),
-               ),
-             ),
-+        // SOULFLIX: Movies / Shows / Categories at the top of Home on
-+        // phones. It scrolls away with the rows but takes no room in the
-+        // list, so the row offsets worked out above stay as they are.
-+        if (PlatformDetection.useMobileUi)
-+          AnimatedBuilder(
-+            animation: _scrollController,
-+            builder: (context, child) => Positioned(
-+              top: safeTop + 8 - _soulflixChipsScrollOffset(),
-+              left: 0,
-+              right: 0,
-+              child: child!,
-+            ),
-+            child: const SoulflixHomeChips(),
-+          ),
-         ValueListenableBuilder<bool>(
-           valueListenable: _infoRevealedNotifier,
-           builder: (context, infoRevealed, _) {
+@@ -4843,6 +4863,10 @@ class _ContentRowsState extends State<_ContentRows>
+     final rowTopOffsets = _rowTopOffsets;
+     final rowExtents = _rowExtents;
+     final headerCount = (includeMediaBar ? 1 : 0) + 1;
++    // SOULFLIX: without a media bar the list's top padding becomes the top
++    // slot, which holds the chips (same height, so the rows don't move).
++    final soulflixChipsInTopSlot =
++        PlatformDetection.useMobileUi && !includeMediaBar && !showInfoOverlay;
+ 
+     final minBottomPadding = _isHomeRowsStyleV2() ? 24.0 : 32.0;
+     final double neededBottomPadding;
+@@ -4919,7 +4943,7 @@ class _ContentRowsState extends State<_ContentRows>
+                   ? const AlwaysScrollableScrollPhysics()
+                   : null,
+                   padding: EdgeInsets.only(
+-                    top: listTopPadding,
++                    top: soulflixChipsInTopSlot ? 0.0 : listTopPadding,
+                     bottom: neededBottomPadding,
+                   ),
+                   itemCount: rows.length + headerCount,
+@@ -5010,7 +5034,9 @@ class _ContentRowsState extends State<_ContentRows>
+                                                   focusNode: _mediaBarFocusNode,
+                                                 ),
+                                           );
+-                                          if (_rowPeek == 0) return bar;
++                                          if (_rowPeek == 0) {
++                                            return _soulflixWithTopChips(bar, safeTop);
++                                          }
+                                           // The slot ends where the first row
+                                           // starts, and the bar draws on under it.
+                                           return SizedBox(
+@@ -5019,7 +5045,10 @@ class _ContentRowsState extends State<_ContentRows>
+                                               alignment: Alignment.topCenter,
+                                               minHeight: mediaBarHeight,
+                                               maxHeight: mediaBarHeight,
+-                                              child: bar,
++                                              child: _soulflixWithTopChips(
++                                                bar,
++                                                safeTop,
++                                              ),
+                                             ),
+                                           );
+                                         },
+@@ -5035,6 +5064,15 @@ class _ContentRowsState extends State<_ContentRows>
+                     }
+                     final infoIndex = includeMediaBar ? 1 : 0;
+                     if (index == infoIndex) {
++                      if (soulflixChipsInTopSlot) {
++                        return SizedBox(
++                          height: listTopPadding,
++                          child: _soulflixWithTopChips(
++                            const SizedBox.expand(),
++                            safeTop,
++                          ),
++                        );
++                      }
+                       return infoPlaceholderHeightBuilder;
+                     }
+                     final row = rows[index - headerCount];

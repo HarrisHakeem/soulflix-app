@@ -67,6 +67,8 @@ Future<void> _pumpChips(WidgetTester tester, List<AggregatedLibrary> libraries) 
 void main() {
   final all = [_music, _shows, _movies, _shows2, _movies4k];
 
+  setUp(SoulflixHomeChips.debugClearCache);
+
   testWidgets('shows_movies_shows_categories_chips', (tester) async {
     await _pumpChips(tester, all);
 
@@ -107,6 +109,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('all genres'), findsOneWidget);
+  }, variant: _phone);
+
+  // On Home the chips sit inside the list's first item (04-top-chips.patch),
+  // so a vertical drag that starts on them must still scroll the list (and
+  // reach pull to refresh); only their own strip scrolls sideways.
+  testWidgets('vertical_drag_on_chips_scrolls_the_list', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(ListView(
+      controller: controller,
+      children: [
+        SoulflixTopChips(libraries: all),
+        const SizedBox(height: 3000),
+      ],
+    )));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('Shows'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    expect(controller.offset, greaterThan(200));
+    // A drag is not a tap: nothing opened.
+    expect(find.textContaining('library '), findsNothing);
   }, variant: _phone);
 
   testWidgets('absent_at_tv_form_factor', (tester) async {

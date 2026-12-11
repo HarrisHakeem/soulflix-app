@@ -64,9 +64,17 @@ def test_generator_is_deterministic_and_matches_the_committed_patch():
     "if (AppColorScheme.isGlass && GlassSettings.blursBackdrop) {",
     # Home: on phones only, over the top of the list.
     "import '../../../soulflix/soulflix_top_chips.dart';",
-    "if (PlatformDetection.useMobileUi)",
-    "top: safeTop + 8 - _soulflixChipsScrollOffset(),",
+    "Widget _soulflixWithTopChips(Widget child, double safeTop) {",
+    "if (!PlatformDetection.useMobileUi) return child;",
+    "top: safeTop + 8,",
+    "fit: StackFit.passthrough,",
     "child: const SoulflixHomeChips(),",
+    "PlatformDetection.useMobileUi && !includeMediaBar && !showInfoOverlay;",
+    "top: soulflixChipsInTopSlot ? 0.0 : listTopPadding,",
+    "return _soulflixWithTopChips(bar, safeTop);",
+    "child: _soulflixWithTopChips(",
+    "height: listTopPadding,",
+    "static void debugClearCache() => _lastLibraries = const [];",
     '"homeShowsChip": "Shows",',
     '"homeCategoriesChip": "Categories",',
     '"homeShowsChip": "Shows",',
@@ -78,13 +86,26 @@ def test_patch_adds(line):
     assert line in [l.strip() for l in _added(PATCH_TEXT)]
 
 
-def test_home_edit_is_small_and_after_the_list():
+def test_home_puts_the_chips_inside_the_lists_first_item():
+    """Inside the list, not an overlay above it: drags and pull to refresh
+    reach the list and its spinner paints above the chips. The item keeps its
+    size, so no row offset moves."""
     block = _block(HOME)
-    added = _added(block)
-    assert len(added) < 40
-    # Nothing removed from upstream's home screen.
-    assert not [l for l in block.splitlines() if l.startswith("-") and not l.startswith("---")]
-    assert block.index("SoulflixHomeChips") < block.index("valueListenable: _infoRevealedNotifier")
+    added = "\n".join(_added(block))
+    removed = [l[1:].strip() for l in block.splitlines()
+               if l.startswith("-") and not l.startswith("---")]
+    # Only these upstream lines change: the list's top padding, the media
+    # bar's two returns and nothing else.
+    assert sorted(removed) == sorted([
+        "top: listTopPadding,",
+        "if (_rowPeek == 0) return bar;",
+        "child: bar,",
+    ])
+    assert "AnimatedBuilder" not in added and "_scrollController" not in added
+    assert "Positioned(" in added  # only inside _soulflixWithTopChips's Stack
+    assert added.count("const SoulflixHomeChips()") == 1
+    # Both returns of the media bar item and the top slot wrap their child.
+    assert added.count("_soulflixWithTopChips(") == 4  # definition + 3 uses
 
 
 def test_no_hard_coded_colours_in_the_widget():
@@ -110,6 +131,7 @@ def test_chips_test_has_the_required_cases():
     text = (REPO / "branding/tests/soulflix_chips_test.dart").read_text(encoding="utf-8")
     for name in ("shows_movies_shows_categories_chips", "movies_opens_first_movies_library",
                  "shows_opens_first_shows_library", "categories_opens_genre_list",
+                 "vertical_drag_on_chips_scrolls_the_list",
                  "absent_at_tv_form_factor", "no_shows_chip_without_shows_library"):
         assert f"testWidgets('{name}'" in text, name
 
