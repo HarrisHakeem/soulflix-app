@@ -35,6 +35,12 @@ adding a second one:
     already announced.
   - Settings > About > check for updates (upstream's tile) uses the same
     service, with no day limit, and shows the same dialog.
+  - Update on a TV (nothing there opens a web link), or when the link won't
+    open, turns the dialog into install instructions with an OK button: the
+    Downloader app's code (--dart-define=SOULFLIX_UPDATE_CODE) if set, else
+    the apk address (host + path).
+  - The day is stored only after a successful fetch. The prompt never shows
+    over a player route; it waits for the route to leave it.
 The two prompt widgets are in lib/soulflix/soulflix_update.dart (rules, fetch)
 and lib/soulflix/soulflix_update_prompt.dart (dialog, launch trigger).
 New strings (en + en_GB; every other language gets the English text):
@@ -71,20 +77,29 @@ L10N_BASE = chips.L10N_BASE
 
 DEFAULT_URL = "https://github.com/REPLACE_ME/soulflix-app/releases/latest/download/version.json"
 
-# New strings, in order; they follow 04's last key.
+# New strings, in order; they follow 04's last key. (key, English text, description,
+# placeholder names). A {name} in the text is a String placeholder.
 AFTER_KEY = "homeCategoriesChip"
-L10N_KEYS = {
-    "soulflixUpdateTitle": "Update available",
-    "soulflixUpdateBody": "A new version of SOULFLIX is ready. Update now?",
-    "soulflixUpdateAction": "Update",
-    "soulflixUpdateLater": "Later",
-}
-L10N_DESCRIPTIONS = {
-    "soulflixUpdateTitle": "SOULFLIX title of the dialog offering a newer version of the app",
-    "soulflixUpdateBody": "SOULFLIX body of the update dialog",
-    "soulflixUpdateAction": "SOULFLIX update dialog button that opens the download of the new version",
-    "soulflixUpdateLater": "SOULFLIX update dialog button that dismisses it until the next day",
-}
+L10N = (
+    ("soulflixUpdateTitle", "Update available",
+     "SOULFLIX title of the dialog offering a newer version of the app", ()),
+    ("soulflixUpdateBody", "A new version of SOULFLIX is ready. Update now?",
+     "SOULFLIX body of the update dialog", ()),
+    ("soulflixUpdateAction", "Update",
+     "SOULFLIX update dialog button that opens the download of the new version", ()),
+    ("soulflixUpdateLater", "Later",
+     "SOULFLIX update dialog button that dismisses it until the next day", ()),
+    ("soulflixUpdateDownloaderCode", "Open the Downloader app and enter code {code}",
+     "SOULFLIX update dialog on a TV: how to get the new version with the Downloader app; "
+     "code is the number Downloader takes", ("code",)),
+    ("soulflixUpdateVisitUrl", "On your phone or computer, go to {url}",
+     "SOULFLIX update dialog when the download can't be opened here; url is the address "
+     "of the new version", ("url",)),
+    ("soulflixUpdateOk", "OK",
+     "SOULFLIX update dialog button that closes the install instructions", ()),
+)
+L10N_KEYS = {k: v for k, v, _, _ in L10N}
+L10N_DESCRIPTIONS = {k: d for k, _, d, _ in L10N}
 
 
 def files() -> tuple[str, ...]:
@@ -151,6 +166,17 @@ abstract final class SoulflixUpdate {
     'SOULFLIX_UPDATE_URL',
     defaultValue: defaultUrl,
   );
+
+  /// The Downloader app's code for the APK (--dart-define=SOULFLIX_UPDATE_CODE=...),
+  /// empty when there isn't one.
+  static const code = String.fromEnvironment('SOULFLIX_UPDATE_CODE');
+
+  /// [apkUrl] as host + path, short enough to type from a dialog.
+  static String shortUrl(String apkUrl) {
+    final uri = Uri.tryParse(apkUrl);
+    if (uri == null || uri.host.isEmpty) return apkUrl;
+    return '${uri.host}${uri.path}';
+  }
 
   /// Whether this build checks for updates: Android only (Fire TV, Google TV,
   /// phones), not a Play Store bundle. iOS and tvOS update through TestFlight.
@@ -229,6 +255,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/services/app_update_service.dart';
 import '../l10n/app_localizations.dart';
+import '../ui/navigation/destinations.dart';
+import '../util/platform_detection.dart';
+import 'soulflix_update.dart';
 
 typedef SoulflixUpdateCheck = Future<DesktopUpdateInfo?> Function();
 typedef SoulflixUrlLauncher = Future<bool> Function(Uri uri);
@@ -237,44 +266,126 @@ Future<bool> _launchExternally(Uri uri) =>
     launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// "Update available / A new version of SOULFLIX is ready. Update now?" with
-/// Update and Later. Update (focused when it opens, so OK on the remote
-/// takes it; left goes to Later) opens the APK link outside the app.
+/// Update and Later. Update is focused when it opens, so OK on the remote
+/// takes it, and left goes to Later.
+///
+/// Update opens the APK link outside the app. A stock Fire TV or Google TV
+/// has nothing that opens a web link, so on a TV (and anywhere the link
+/// can't be opened) the dialog turns into install instructions instead:
+/// the Downloader app's [code] if the build has one, else the link's address.
 Future<void> showSoulflixUpdateDialog(
   BuildContext context,
   DesktopUpdateInfo update, {
   SoulflixUrlLauncher launch = _launchExternally,
-}) async {
-  final accepted = await showDialog<bool>(
+  String code = SoulflixUpdate.code,
+}) {
+  return showDialog<void>(
     context: context,
-    builder: (ctx) {
-      final l10n = AppLocalizations.of(ctx);
+    builder: (_) =>
+        _SoulflixUpdateDialog(update: update, launch: launch, code: code),
+  );
+}
+
+class _SoulflixUpdateDialog extends StatefulWidget {
+  const _SoulflixUpdateDialog({
+    required this.update,
+    required this.launch,
+    required this.code,
+  });
+
+  final DesktopUpdateInfo update;
+  final SoulflixUrlLauncher launch;
+  final String code;
+
+  @override
+  State<_SoulflixUpdateDialog> createState() => _SoulflixUpdateDialogState();
+}
+
+class _SoulflixUpdateDialogState extends State<_SoulflixUpdateDialog> {
+  final _okNode = FocusNode(debugLabel: 'soulflix-update-ok');
+  bool _instructions = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _okNode.dispose();
+    super.dispose();
+  }
+
+  void _showInstructions() {
+    setState(() => _instructions = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _okNode.requestFocus();
+    });
+  }
+
+  Future<void> _update() async {
+    if (_busy) return;
+    if (PlatformDetection.isTV) {
+      _showInstructions();
+      return;
+    }
+    _busy = true;
+    var opened = false;
+    try {
+      opened = await widget.launch(widget.update.downloadUri);
+    } catch (_) {}
+    _busy = false;
+    if (!mounted) return;
+    if (opened) {
+      Navigator.of(context).pop();
+    } else {
+      _showInstructions();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (_instructions) {
+      final text = widget.code.isNotEmpty
+          ? l10n.soulflixUpdateDownloaderCode(widget.code)
+          : l10n.soulflixUpdateVisitUrl(
+              SoulflixUpdate.shortUrl(widget.update.downloadUri.toString()),
+            );
       return AlertDialog(
         title: Text(l10n.soulflixUpdateTitle),
-        content: Text(l10n.soulflixUpdateBody),
+        content: Text(text),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.soulflixUpdateLater),
-          ),
           FilledButton(
+            focusNode: _okNode,
             autofocus: true,
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(l10n.soulflixUpdateAction),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.soulflixUpdateOk),
           ),
         ],
       );
-    },
-  );
-  if (accepted != true) return;
-  try {
-    await launch(update.downloadUri);
-  } catch (_) {}
+    }
+    return AlertDialog(
+      title: Text(l10n.soulflixUpdateTitle),
+      content: Text(l10n.soulflixUpdateBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.soulflixUpdateLater),
+        ),
+        FilledButton(
+          autofocus: true,
+          onPressed: _update,
+          child: Text(l10n.soulflixUpdateAction),
+        ),
+      ],
+    );
+  }
 }
 
 /// Checks for an update once the launch intro is over and offers it. Draws
 /// nothing. Sits in the app shell (app.dart), where the intro (05) plays
 /// over the app: the intro ends by 2 s, this waits [afterIntro] after the
 /// first frame, so the dialog never shows under or through it.
+///
+/// Never over a player: if the current route is one when an update turns up
+/// it waits for [routeChanges] to leave the player (or for the next launch).
 class SoulflixUpdatePrompt extends StatefulWidget {
   const SoulflixUpdatePrompt({
     super.key,
@@ -282,6 +393,9 @@ class SoulflixUpdatePrompt extends StatefulWidget {
     this.checkForUpdate,
     this.launch = _launchExternally,
     this.afterIntro = defaultAfterIntro,
+    this.currentPath,
+    this.routeChanges,
+    this.code = SoulflixUpdate.code,
   });
 
   static const defaultAfterIntro = Duration(seconds: 3);
@@ -296,12 +410,21 @@ class SoulflixUpdatePrompt extends StatefulWidget {
   final SoulflixUrlLauncher launch;
   final Duration afterIntro;
 
+  /// The current route's path, and something that tells when it may have
+  /// changed (the router's delegate).
+  final String Function()? currentPath;
+  final Listenable? routeChanges;
+
+  final String code;
+
   @override
   State<SoulflixUpdatePrompt> createState() => _SoulflixUpdatePromptState();
 }
 
 class _SoulflixUpdatePromptState extends State<SoulflixUpdatePrompt> {
   Timer? _timer;
+  DesktopUpdateInfo? _pending;
+  bool _listening = false;
 
   @override
   void initState() {
@@ -315,6 +438,7 @@ class _SoulflixUpdatePromptState extends State<SoulflixUpdatePrompt> {
   @override
   void dispose() {
     _timer?.cancel();
+    _stopListening();
     super.dispose();
   }
 
@@ -325,10 +449,48 @@ class _SoulflixUpdatePromptState extends State<SoulflixUpdatePrompt> {
           GetIt.instance<AppUpdateService>().checkForUpdateIfDue;
       final update = await check();
       if (!mounted || update == null) return;
-      final context = widget.dialogContext();
-      if (context == null || !context.mounted) return;
-      await showSoulflixUpdateDialog(context, update, launch: widget.launch);
+      _pending = update;
+      _offer();
     } catch (_) {}
+  }
+
+  bool get _onPlayer =>
+      Destinations.isPlayerRoute(widget.currentPath?.call() ?? '');
+
+  void _offer() {
+    final update = _pending;
+    if (update == null || !mounted) return;
+    if (_onPlayer) {
+      if (!_listening) {
+        _listening = true;
+        widget.routeChanges?.addListener(_onRouteChanged);
+      }
+      return;
+    }
+    _stopListening();
+    _pending = null;
+    final context = widget.dialogContext();
+    if (context == null || !context.mounted) return;
+    unawaited(
+      showSoulflixUpdateDialog(
+        context,
+        update,
+        launch: widget.launch,
+        code: widget.code,
+      ),
+    );
+  }
+
+  void _onRouteChanged() {
+    // Not while the router is still building the new route.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offer());
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _stopListening() {
+    if (!_listening) return;
+    _listening = false;
+    widget.routeChanges?.removeListener(_onRouteChanged);
   }
 
   @override
@@ -389,8 +551,25 @@ def service_edits(root: Path) -> None:
          "    if (!SoulflixUpdate.supported) {\n")
     edit(root, r, "    final now = DateTime.now().toUtc();\n",
          "    final now = (_clock ?? DateTime.now)().toUtc();\n")
-    edit(root, r, "    final release = await _fetchLatestRelease();\n",
-         "    final release = await (_fetchOverride ?? SoulflixUpdate.fetch)();\n")
+    # A check that fails (offline, bad JSON) doesn't use up the day: the
+    # time is stored only once version.json has been read.
+    edit(root, r,
+         "    await _store.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);\n"
+         "\n"
+         "    final release = await _fetchLatestRelease();\n"
+         "    if (release == null) {\n"
+         "      return const DesktopUpdateCheckResult(\n"
+         "        status: DesktopUpdateCheckStatus.checkFailed,\n"
+         "      );\n"
+         "    }\n",
+         "    final release = await (_fetchOverride ?? SoulflixUpdate.fetch)();\n"
+         "    if (release == null) {\n"
+         "      return const DesktopUpdateCheckResult(\n"
+         "        status: DesktopUpdateCheckStatus.checkFailed,\n"
+         "      );\n"
+         "    }\n"
+         "\n"
+         "    await _store.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);\n")
     edit(root, r, "    final currentVersion = await _currentAppVersion();\n",
          "    final currentVersion =\n"
          "        await (_currentVersionOverride ?? _currentAppVersion)();\n")
@@ -465,7 +644,45 @@ def app_edits(root: Path) -> None:
          "                                              .routerDelegate\n"
          "                                              .navigatorKey\n"
          "                                              .currentContext,\n"
+         "                                          currentPath: () => appRouter\n"
+         "                                              .routerDelegate\n"
+         "                                              .currentConfiguration\n"
+         "                                              .uri\n"
+         "                                              .path,\n"
+         "                                          routeChanges: appRouter.routerDelegate,\n"
          "                                        ),\n")
+
+
+def _arb_entry(k: str, v: str, d: str, params: tuple[str, ...]) -> str:
+    out = f'  "{k}": {json.dumps(v)},\n  "@{k}": {{\n    "description": {json.dumps(d)}'
+    if params:
+        out += ',\n    "placeholders": {\n' + ",\n".join(
+            f'      "{n}": {{\n        "type": "String"\n      }}' for n in params) + "\n    }"
+    return out + "\n  },\n"
+
+
+def _dart_interp(v: str, params: tuple[str, ...]) -> str:
+    s = _dart_str(v)
+    for n in params:
+        s = s.replace("{" + n + "}", "$" + n)
+    return s
+
+
+def _abstract(k: str, v: str, d: str, params: tuple[str, ...]) -> str:
+    sig = f"String {k}(" + ", ".join(f"String {n}" for n in params) + ");" if params else f"String get {k};"
+    return ("\n"
+            f"  /// {d}\n"
+            "  ///\n"
+            "  /// In en, this message translates to:\n"
+            f"  /// **{_dart_str(v)}**\n"
+            f"  {sig}\n")
+
+
+def _impl(k: str, v: str, params: tuple[str, ...]) -> str:
+    if params:
+        return (f"  @override\n  String {k}(" + ", ".join(f"String {n}" for n in params)
+                + f") {{\n    return {_dart_interp(v, params)};\n  }}")
+    return f"  @override\n  String get {k} => {_dart_str(v)};"
 
 
 def l10n_edits(root: Path) -> None:
@@ -476,12 +693,7 @@ def l10n_edits(root: Path) -> None:
     if at < 0 or text.count(anchor) != 1:
         raise PatchError(f"{EN_ARB}: no single @{AFTER_KEY} (is 04 applied?)")
     end = text.index("\n  },\n", at) + len("\n  },\n")
-    added = "".join(
-        f'  "{k}": {json.dumps(v)},\n'
-        f'  "@{k}": {{\n'
-        f'    "description": {json.dumps(L10N_DESCRIPTIONS[k])}\n'
-        '  },\n'
-        for k, v in L10N_KEYS.items())
+    added = "".join(_arb_entry(k, v, d, params) for k, v, d, params in L10N)
     p.write_text(text[:end] + added + text[end:], encoding="utf-8")
 
     gb = root / EN_GB_ARB
@@ -497,18 +709,10 @@ def l10n_edits(root: Path) -> None:
     anchor = f"  String get {AFTER_KEY};\n"
     if text.count(anchor) != 1:
         raise PatchError(f"{L10N_BASE}: expected 1 of {anchor!r}")
-    added = "".join(
-        "\n"
-        f"  /// {L10N_DESCRIPTIONS[k]}\n"
-        "  ///\n"
-        "  /// In en, this message translates to:\n"
-        f"  /// **{_dart_str(v)}**\n"
-        f"  String get {k};\n"
-        for k, v in L10N_KEYS.items())
+    added = "".join(_abstract(k, v, d, params) for k, v, d, params in L10N)
     p.write_text(text.replace(anchor, anchor + added), encoding="utf-8")
 
-    getters = "\n\n".join(f"  @override\n  String get {k} => {_dart_str(v)};"
-                          for k, v in L10N_KEYS.items())
+    getters = "\n\n".join(_impl(k, v, params) for k, v, _, params in L10N)
     for rel in chips.l10n_locale_files():
         p = root / rel
         text = p.read_text(encoding="utf-8")

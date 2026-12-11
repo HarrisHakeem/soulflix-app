@@ -14,6 +14,7 @@ import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/soulflix/soulflix_update.dart';
 import 'package:moonfin/soulflix/soulflix_update_prompt.dart';
+import 'package:moonfin/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _apk = 'https://example.invalid/releases/latest/download/soulflix.apk';
@@ -234,6 +235,31 @@ void main() {
       expect(fetched, 3);
     });
 
+    test('a failed check does not use up the day', () async {
+      _platform(TargetPlatform.android);
+      var now = _t0;
+      var fetched = 0;
+      SoulflixRelease? answer;
+      final service = await _service(
+        clock: () => now,
+        fetch: () async {
+          fetched++;
+          return answer;
+        },
+      );
+      expect(await service.checkForUpdateIfDue(), isNull); // offline
+      expect(fetched, 1);
+
+      now = _t0.add(const Duration(hours: 1));
+      answer = _release;
+      expect(await service.checkForUpdateIfDue(), isNotNull); // tried again
+      expect(fetched, 2);
+
+      now = _t0.add(const Duration(hours: 2));
+      expect(await service.checkForUpdateIfDue(), isNull); // now it counts
+      expect(fetched, 2);
+    });
+
     test('Later asks again the next day: the same version is offered again', () async {
       _platform(TargetPlatform.android);
       var now = _t0;
@@ -270,6 +296,10 @@ void main() {
       required SoulflixUpdateCheck check,
       required List<Uri> launched,
       Duration afterIntro = const Duration(seconds: 3),
+      String code = '',
+      bool opens = true,
+      String Function()? currentPath,
+      Listenable? routeChanges,
     }) {
       return MaterialApp(
         navigatorKey: navKey,
@@ -280,9 +310,12 @@ void main() {
             dialogContext: () => navKey.currentContext,
             checkForUpdate: check,
             afterIntro: afterIntro,
+            code: code,
+            currentPath: currentPath,
+            routeChanges: routeChanges,
             launch: (uri) async {
               launched.add(uri);
-              return true;
+              return opens;
             },
           ),
         ),
@@ -330,6 +363,94 @@ void main() {
       await tester.pumpAndSettle();
       expect(launched, isEmpty);
       expect(title, findsNothing);
+    });
+
+    final okButton = find.widgetWithText(FilledButton, 'OK');
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on a TV, Update shows the Downloader code, not a link', (tester) async {
+      PlatformDetection.setTvMode(true);
+      addTearDown(() => PlatformDetection.setTvMode(false));
+      final launched = <Uri>[];
+      await tester.pumpWidget(app(
+        check: () async => update,
+        launched: launched,
+        code: '12345',
+      ));
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select); // Update
+      await tester.pumpAndSettle();
+      expect(find.text('Open the Downloader app and enter code 12345'), findsOneWidget);
+      expect(body, findsNothing);
+      expect(okButton, findsOneWidget);
+      expect(launched, isEmpty);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select); // OK is focused
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+    });
+
+    testWidgets('on a TV without a code, the instructions give the address', (tester) async {
+      PlatformDetection.setTvMode(true);
+      addTearDown(() => PlatformDetection.setTvMode(false));
+      await tester.pumpWidget(app(check: () async => update, launched: <Uri>[]));
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'On your phone or computer, go to example.invalid/releases/latest/download/soulflix.apk',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('when the link will not open, the instructions show its address', (tester) async {
+      final launched = <Uri>[];
+      await tester.pumpWidget(app(
+        check: () async => update,
+        launched: launched,
+        opens: false,
+      ));
+      await open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(launched, [Uri.parse(_apk)]); // it was tried
+      expect(
+        find.text(
+          'On your phone or computer, go to example.invalid/releases/latest/download/soulflix.apk',
+        ),
+        findsOneWidget,
+      );
+      expect(okButton, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+    });
+
+    testWidgets('never over a player: it waits until the route leaves it', (tester) async {
+      final routes = ValueNotifier<String>('/player/video');
+      addTearDown(routes.dispose);
+      await tester.pumpWidget(app(
+        check: () async => update,
+        launched: <Uri>[],
+        currentPath: () => routes.value,
+        routeChanges: routes,
+      ));
+      await open(tester);
+      expect(title, findsNothing);
+
+      routes.value = '/player/next-up/abc'; // still a player
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+
+      routes.value = '/home';
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
     });
 
     testWidgets('no update: nothing shows', (tester) async {

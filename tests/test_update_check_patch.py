@@ -90,7 +90,7 @@ def test_prompt_waits_for_the_intro_and_focuses_update():
     assert "addPostFrameCallback" in src
     assert "autofocus: true" in src
     assert "LaunchMode.externalApplication" in src
-    assert src.index("autofocus: true") > src.index("soulflixUpdateLater")  # Update is the primary
+    assert src.rindex("autofocus: true") > src.index("soulflixUpdateLater")  # Update is the primary
 
 
 def test_new_strings_in_en_and_en_gb_only():
@@ -103,6 +103,44 @@ def test_new_strings_in_en_and_en_gb_only():
     assert L10N_KEYS["soulflixUpdateAction"] == "Update"
     assert L10N_KEYS["soulflixUpdateLater"] == "Later"
     assert "lib/l10n/app_fr.arb" not in PATCH_TEXT
+
+
+def test_install_instructions_strings_and_placeholders():
+    assert L10N_KEYS["soulflixUpdateDownloaderCode"] == "Open the Downloader app and enter code {code}"
+    assert L10N_KEYS["soulflixUpdateVisitUrl"] == "On your phone or computer, go to {url}"
+    assert L10N_KEYS["soulflixUpdateOk"] == "OK"
+    arb = "\n".join(_added(_block("lib/l10n/app_en.arb")))
+    assert '"placeholders": {' in arb and '"code": {' in arb and '"url": {' in arb
+    base = "\n".join(_added(_block("lib/l10n/app_localizations.dart")))
+    assert "String soulflixUpdateDownloaderCode(String code);" in base
+    assert "String soulflixUpdateVisitUrl(String url);" in base
+    fr = "\n".join(_added(_block("lib/l10n/app_localizations_fr.dart")))
+    assert "return 'Open the Downloader app and enter code $code';" in fr
+    assert "return 'On your phone or computer, go to $url';" in fr
+    update = "\n".join(_added(_block(UPDATE_DART)))
+    assert "String.fromEnvironment('SOULFLIX_UPDATE_CODE')" in update
+
+
+def test_tv_or_unopenable_link_shows_instructions_and_player_defers():
+    src = "\n".join(_added(_block(PROMPT_DART)))
+    assert "PlatformDetection.isTV" in src
+    assert "opened = await widget.launch(" in src
+    assert src.index("_showInstructions();") < src.index("opened = await widget.launch(")
+    assert "Destinations.isPlayerRoute(" in src
+    assert "routeChanges?.addListener" in src
+    app = "\n".join(_added(_block(APP)))
+    assert "currentConfiguration" in app and "routeChanges: appRouter.routerDelegate" in app
+
+
+def test_day_is_stored_only_after_a_successful_fetch():
+    block = _block(SERVICE)
+    # upstream's write before the fetch is gone, a later one added
+    assert any("await _store.setInt(_lastCheckMsKey" in l for l in _removed(block))
+    added = "\n".join(_added(block))
+    assert added.index("SoulflixUpdate.fetch)()") < added.index("await _store.setInt(_lastCheckMsKey")
+    # and it still isn't written for a null release
+    new_write = block.index("+    await _store.setInt(_lastCheckMsKey")
+    assert block.index("checkFailed", block.index("SoulflixUpdate.fetch)()")) < new_write
 
 
 def test_no_moonfin_in_user_visible_strings():
@@ -130,6 +168,9 @@ def test_release_check_flags_the_placeholder_url_in_this_patch(tmp_path):
     mine = [p for p in problems if p.startswith("06-update-check.patch:")]
     assert mine and all("REPLACE_ME" in p for p in mine), problems
     assert any("version.json" in p for p in mine)
+    # release/version.json is scanned too.
+    assert any(p.startswith("release/version.json:1:") for p in
+               check_release_ready(REPO / "branding/patches", REPO / "release"))
     # And with the placeholder filled in, the patch is clean.
     (tmp_path / "06-update-check.patch").write_text(
         PATCH_TEXT.replace("REPLACE_ME", "soul"), encoding="utf-8")
@@ -140,7 +181,8 @@ def test_dart_test_has_the_required_cases():
     text = DART_TEST.read_text(encoding="utf-8")
     for needle in ("'1.0.1', '1.0.0'", "'1.0.0', '1.0.0'", "'1.10.0', '1.9.0'",
                    "TargetPlatform.iOS", "debugDefaultTargetPlatformOverride",
-                   "api.github.com", "Moonfin-Client", "checkFailed", "hours: 23"):
+                   "api.github.com", "Moonfin-Client", "checkFailed", "hours: 23",
+                   "Downloader app and enter code 12345", "/player/video", "opens: false"):
         assert needle in text, needle
 
 

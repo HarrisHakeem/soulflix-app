@@ -1,5 +1,5 @@
 diff --git a/lib/app.dart b/lib/app.dart
-index 9312f5aff9ed1e990e4eeed40bd43af5230ad5b5..cfa70ba7585cc5eb03e61980016a7818cab48eb0 100644
+index 9312f5aff9ed1e990e4eeed40bd43af5230ad5b5..55cac30a8f1c23996f63c8ea3b309e177627a1c5 100644
 --- a/lib/app.dart
 +++ b/lib/app.dart
 @@ -37,6 +37,7 @@ import 'l10n/current_app_localizations.dart';
@@ -18,7 +18,7 @@ index 9312f5aff9ed1e990e4eeed40bd43af5230ad5b5..cfa70ba7585cc5eb03e61980016a7818
  import 'ui/widgets/cast_mini_player.dart';
  import 'ui/widgets/video_mini_player.dart';
  import 'ui/screens/settings/achievements_screen.dart';
-@@ -293,13 +293,20 @@ class _MoonfinAppState extends State<MoonfinApp> {
+@@ -293,13 +293,26 @@ class _MoonfinAppState extends State<MoonfinApp> {
                                    _ConnectivityListener(
                                      child: child ?? const SizedBox.shrink(),
                                    ),
@@ -38,12 +38,18 @@ index 9312f5aff9ed1e990e4eeed40bd43af5230ad5b5..cfa70ba7585cc5eb03e61980016a7818
 +                                              .routerDelegate
 +                                              .navigatorKey
 +                                              .currentContext,
++                                          currentPath: () => appRouter
++                                              .routerDelegate
++                                              .currentConfiguration
++                                              .uri
++                                              .path,
++                                          routeChanges: appRouter.routerDelegate,
 +                                        ),
                                        ],
                                      ),
                                    ),
 diff --git a/lib/data/services/app_update_service.dart b/lib/data/services/app_update_service.dart
-index 7d5bbc6e99b5c3308ea03d22e87025cf7d8066a2..82f4d2f6fbfa5098049d15945a4d28afd06a5180 100644
+index 7d5bbc6e99b5c3308ea03d22e87025cf7d8066a2..2dc5cc532af68f383c1912faab87214087e7fea8 100644
 --- a/lib/data/services/app_update_service.dart
 +++ b/lib/data/services/app_update_service.dart
 @@ -1,10 +1,8 @@
@@ -115,10 +121,12 @@ index 7d5bbc6e99b5c3308ea03d22e87025cf7d8066a2..82f4d2f6fbfa5098049d15945a4d28af
      final lastCheckMs = _store.getInt(_lastCheckMsKey);
      if (enforceCooldown && lastCheckMs != null && lastCheckMs > 0) {
        final lastCheckAt = DateTime.fromMillisecondsSinceEpoch(lastCheckMs, isUtc: true);
-@@ -139,15 +148,16 @@ class AppUpdateService {
+@@ -137,17 +146,18 @@ class AppUpdateService {
+       }
+     }
  
-     await _store.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);
- 
+-    await _store.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);
+-
 -    final release = await _fetchLatestRelease();
 +    final release = await (_fetchOverride ?? SoulflixUpdate.fetch)();
      if (release == null) {
@@ -129,6 +137,8 @@ index 7d5bbc6e99b5c3308ea03d22e87025cf7d8066a2..82f4d2f6fbfa5098049d15945a4d28af
  
 -    final currentVersion = await _currentAppVersion();
 -    if (!_isNewerVersion(release.version, currentVersion)) {
++    await _store.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);
++
 +    final currentVersion =
 +        await (_currentVersionOverride ?? _currentAppVersion)();
 +    if (!SoulflixUpdate.isNewer(release.version, currentVersion)) {
@@ -327,10 +337,10 @@ index 7d5bbc6e99b5c3308ea03d22e87025cf7d8066a2..82f4d2f6fbfa5098049d15945a4d28af
 -  const _ReleaseAsset({required this.name, required this.downloadUrl});
 -}
 diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
-index 40e7999e35b73dee7b31acb2df2d0dc1dd772778..04138003b7389abd94ddb7c75979b736c4bb2ee3 100644
+index 40e7999e35b73dee7b31acb2df2d0dc1dd772778..9e252a9f28e65eec2f7cdef0a50c2f41ff53af0c 100644
 --- a/lib/l10n/app_en.arb
 +++ b/lib/l10n/app_en.arb
-@@ -179,6 +179,22 @@
+@@ -179,6 +179,44 @@
    "@homeCategoriesChip": {
      "description": "SOULFLIX Home chip (phones) that opens the genre list for all libraries"
    },
@@ -350,14 +360,36 @@ index 40e7999e35b73dee7b31acb2df2d0dc1dd772778..04138003b7389abd94ddb7c75979b736
 +  "@soulflixUpdateLater": {
 +    "description": "SOULFLIX update dialog button that dismisses it until the next day"
 +  },
++  "soulflixUpdateDownloaderCode": "Open the Downloader app and enter code {code}",
++  "@soulflixUpdateDownloaderCode": {
++    "description": "SOULFLIX update dialog on a TV: how to get the new version with the Downloader app; code is the number Downloader takes",
++    "placeholders": {
++      "code": {
++        "type": "String"
++      }
++    }
++  },
++  "soulflixUpdateVisitUrl": "On your phone or computer, go to {url}",
++  "@soulflixUpdateVisitUrl": {
++    "description": "SOULFLIX update dialog when the download can't be opened here; url is the address of the new version",
++    "placeholders": {
++      "url": {
++        "type": "String"
++      }
++    }
++  },
++  "soulflixUpdateOk": "OK",
++  "@soulflixUpdateOk": {
++    "description": "SOULFLIX update dialog button that closes the install instructions"
++  },
    "quickConnectUnavailable": "QuickConnect unavailable: {detail}",
    "@quickConnectUnavailable": {
      "description": "Quick Connect generic error message",
 diff --git a/lib/l10n/app_en_GB.arb b/lib/l10n/app_en_GB.arb
-index 9aa0b07dbaaf967cd5fde4b4e8c1a41f82d0802d..45293cb986aac3715c6705e1ab57f8883f90e146 100644
+index 9aa0b07dbaaf967cd5fde4b4e8c1a41f82d0802d..2124dca6e38b02a9c56b4f2257041aaa1c6e8db4 100644
 --- a/lib/l10n/app_en_GB.arb
 +++ b/lib/l10n/app_en_GB.arb
-@@ -12785,5 +12785,9 @@
+@@ -12785,5 +12785,12 @@
      },
      "signInTooManySessions": "Can't sign in — too many devices are signed in, or your account is paused. Ask Soul.",
      "homeShowsChip": "Shows",
@@ -366,13 +398,16 @@ index 9aa0b07dbaaf967cd5fde4b4e8c1a41f82d0802d..45293cb986aac3715c6705e1ab57f888
 +    "soulflixUpdateTitle": "Update available",
 +    "soulflixUpdateBody": "A new version of SOULFLIX is ready. Update now?",
 +    "soulflixUpdateAction": "Update",
-+    "soulflixUpdateLater": "Later"
++    "soulflixUpdateLater": "Later",
++    "soulflixUpdateDownloaderCode": "Open the Downloader app and enter code {code}",
++    "soulflixUpdateVisitUrl": "On your phone or computer, go to {url}",
++    "soulflixUpdateOk": "OK"
  }
 diff --git a/lib/l10n/app_localizations.dart b/lib/l10n/app_localizations.dart
-index 7850fba860a4d667b7e537bff12cadd00c76fec0..841b957d9a564ab0a3f3102f2111424ff5bb45c7 100644
+index 7850fba860a4d667b7e537bff12cadd00c76fec0..652b3c5348047f86835108fd82c5674efa872aec 100644
 --- a/lib/l10n/app_localizations.dart
 +++ b/lib/l10n/app_localizations.dart
-@@ -454,6 +454,30 @@ abstract class AppLocalizations {
+@@ -454,6 +454,48 @@ abstract class AppLocalizations {
    /// **'Categories'**
    String get homeCategoriesChip;
  
@@ -400,14 +435,32 @@ index 7850fba860a4d667b7e537bff12cadd00c76fec0..841b957d9a564ab0a3f3102f2111424f
 +  /// **'Later'**
 +  String get soulflixUpdateLater;
 +
++  /// SOULFLIX update dialog on a TV: how to get the new version with the Downloader app; code is the number Downloader takes
++  ///
++  /// In en, this message translates to:
++  /// **'Open the Downloader app and enter code {code}'**
++  String soulflixUpdateDownloaderCode(String code);
++
++  /// SOULFLIX update dialog when the download can't be opened here; url is the address of the new version
++  ///
++  /// In en, this message translates to:
++  /// **'On your phone or computer, go to {url}'**
++  String soulflixUpdateVisitUrl(String url);
++
++  /// SOULFLIX update dialog button that closes the install instructions
++  ///
++  /// In en, this message translates to:
++  /// **'OK'**
++  String get soulflixUpdateOk;
++
    /// Quick Connect generic error message
    ///
    /// In en, this message translates to:
 diff --git a/lib/l10n/app_localizations_af.dart b/lib/l10n/app_localizations_af.dart
-index 5aea903b7865a72bc9346dd134a178b19e439e6d..d7b98ce972b61fdcaaf9657ac08de1a376a3fcf2 100644
+index 5aea903b7865a72bc9346dd134a178b19e439e6d..2b42dff6061c644b27e361c34b399c781e0082ef 100644
 --- a/lib/l10n/app_localizations_af.dart
 +++ b/lib/l10n/app_localizations_af.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsAf extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsAf extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -422,15 +475,28 @@ index 5aea903b7865a72bc9346dd134a178b19e439e6d..d7b98ce972b61fdcaaf9657ac08de1a3
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nie beskikbaar nie: $detail';
 diff --git a/lib/l10n/app_localizations_ar.dart b/lib/l10n/app_localizations_ar.dart
-index 878d5c6cd403c4078b891a794dd6ae51ce3d69e0..e0dff2e3b8834907c3154ebfb65a7a1573a7d5b1 100644
+index 878d5c6cd403c4078b891a794dd6ae51ce3d69e0..e85297665b90153f6f71bb7186ef0591be3879b0 100644
 --- a/lib/l10n/app_localizations_ar.dart
 +++ b/lib/l10n/app_localizations_ar.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsAr extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsAr extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -445,15 +511,28 @@ index 878d5c6cd403c4078b891a794dd6ae51ce3d69e0..e0dff2e3b8834907c3154ebfb65a7a15
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect غير متاح: $detail';
 diff --git a/lib/l10n/app_localizations_be.dart b/lib/l10n/app_localizations_be.dart
-index cb8287b1b654cee0e62a80f4a0b1fedfcb8113b7..d7f617908fc9fada3ea044140ee94264035fd5bd 100644
+index cb8287b1b654cee0e62a80f4a0b1fedfcb8113b7..1d9be4958df47ecbc2b60435b4c6ffc4ca2606d0 100644
 --- a/lib/l10n/app_localizations_be.dart
 +++ b/lib/l10n/app_localizations_be.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsBe extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsBe extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -468,15 +547,28 @@ index cb8287b1b654cee0e62a80f4a0b1fedfcb8113b7..d7f617908fc9fada3ea044140ee94264
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect недаступны: $detail';
 diff --git a/lib/l10n/app_localizations_bg.dart b/lib/l10n/app_localizations_bg.dart
-index b9a52958fb447e58ac11776b8ae5808b42ece4c8..f4f3d2196a102883d76249cba9dca3c5c3dec808 100644
+index b9a52958fb447e58ac11776b8ae5808b42ece4c8..053583fdd0ac69972350f43e9f2ee4a85282fa2d 100644
 --- a/lib/l10n/app_localizations_bg.dart
 +++ b/lib/l10n/app_localizations_bg.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsBg extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsBg extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -491,15 +583,28 @@ index b9a52958fb447e58ac11776b8ae5808b42ece4c8..f4f3d2196a102883d76249cba9dca3c5
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect не е наличен: $detail';
 diff --git a/lib/l10n/app_localizations_bn.dart b/lib/l10n/app_localizations_bn.dart
-index 8d875ab9ae14ece355d067339d9dda6a28f88ffd..a71550d88a599a001793eb26c722b085ff46f674 100644
+index 8d875ab9ae14ece355d067339d9dda6a28f88ffd..c0403bdea9ec841e4a910617e2eea4d45ce13619 100644
 --- a/lib/l10n/app_localizations_bn.dart
 +++ b/lib/l10n/app_localizations_bn.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsBn extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsBn extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -514,15 +619,28 @@ index 8d875ab9ae14ece355d067339d9dda6a28f88ffd..a71550d88a599a001793eb26c722b085
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect অনুপলব্ধ: $detail';
 diff --git a/lib/l10n/app_localizations_ca.dart b/lib/l10n/app_localizations_ca.dart
-index f876c87a7a9a07d896e06029eab0348122b0db89..9225f7e77a6e11f3aa802af70ab97a946e662d18 100644
+index f876c87a7a9a07d896e06029eab0348122b0db89..b8d9812546b574e4eb76baadcaef8c99c194d76f 100644
 --- a/lib/l10n/app_localizations_ca.dart
 +++ b/lib/l10n/app_localizations_ca.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsCa extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsCa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -537,15 +655,28 @@ index f876c87a7a9a07d896e06029eab0348122b0db89..9225f7e77a6e11f3aa802af70ab97a94
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect no disponible: $detail';
 diff --git a/lib/l10n/app_localizations_cs.dart b/lib/l10n/app_localizations_cs.dart
-index 23bf92fe15c54d24f60390c9c2911c877184924d..122ca0ec70db772bc96ae333a62a00ee9afff00c 100644
+index 23bf92fe15c54d24f60390c9c2911c877184924d..25a387f94a75d9a82bc03a7ebe117b97457dc945 100644
 --- a/lib/l10n/app_localizations_cs.dart
 +++ b/lib/l10n/app_localizations_cs.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsCs extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsCs extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -560,15 +691,28 @@ index 23bf92fe15c54d24f60390c9c2911c877184924d..122ca0ec70db772bc96ae333a62a00ee
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect není k dispozici: $detail';
 diff --git a/lib/l10n/app_localizations_cy.dart b/lib/l10n/app_localizations_cy.dart
-index eeec575351149ad41d2fe8db1355a10b89d21716..2b9ec55a2a0f37b6001f9dedf59d5153cd4ea4cc 100644
+index eeec575351149ad41d2fe8db1355a10b89d21716..fea54c107e7142f044c6e46bcddbc050ae5d376a 100644
 --- a/lib/l10n/app_localizations_cy.dart
 +++ b/lib/l10n/app_localizations_cy.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsCy extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsCy extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -583,15 +727,28 @@ index eeec575351149ad41d2fe8db1355a10b89d21716..2b9ec55a2a0f37b6001f9dedf59d5153
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Nid yw QuickConnect ar gael: $detail';
 diff --git a/lib/l10n/app_localizations_da.dart b/lib/l10n/app_localizations_da.dart
-index 61eb154eb4be7e4d0b0421ff1ed5a7c0fe527bd9..c6fc9192e6fffa069728d540b1bbcb77e92ec912 100644
+index 61eb154eb4be7e4d0b0421ff1ed5a7c0fe527bd9..0aaec8c404f1f5a7368be81dc7a8bae1aaedb2bf 100644
 --- a/lib/l10n/app_localizations_da.dart
 +++ b/lib/l10n/app_localizations_da.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsDa extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsDa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -606,15 +763,28 @@ index 61eb154eb4be7e4d0b0421ff1ed5a7c0fe527bd9..c6fc9192e6fffa069728d540b1bbcb77
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect er ikke tilgængelig: $detail';
 diff --git a/lib/l10n/app_localizations_de.dart b/lib/l10n/app_localizations_de.dart
-index 70c0c316f4b1c4553114717822410732b26477d0..ae95fdcd8281187aeaf8b280d755fbc69807d115 100644
+index 70c0c316f4b1c4553114717822410732b26477d0..4fbc6252ff3167cb520ee6014a052a26c398af67 100644
 --- a/lib/l10n/app_localizations_de.dart
 +++ b/lib/l10n/app_localizations_de.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsDe extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsDe extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -629,15 +799,28 @@ index 70c0c316f4b1c4553114717822410732b26477d0..ae95fdcd8281187aeaf8b280d755fbc6
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Quick Connect nicht verfügbar: $detail';
 diff --git a/lib/l10n/app_localizations_el.dart b/lib/l10n/app_localizations_el.dart
-index 4954974a702a20dfe9869a7ab75b186cc718b867..4cbc2e9b8418d11a1b842107743d746cca17550e 100644
+index 4954974a702a20dfe9869a7ab75b186cc718b867..9371203c1995e69375b581b5b6f70ef2fc1ef4b1 100644
 --- a/lib/l10n/app_localizations_el.dart
 +++ b/lib/l10n/app_localizations_el.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsEl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsEl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -652,15 +835,28 @@ index 4954974a702a20dfe9869a7ab75b186cc718b867..4cbc2e9b8418d11a1b842107743d746c
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Το QuickConnect δεν είναι διαθέσιμο: $detail';
 diff --git a/lib/l10n/app_localizations_en.dart b/lib/l10n/app_localizations_en.dart
-index 4a460abdf71e10ccd4eb32940bb21141cde04e93..4086d76fd76865a066de6e80617b90fce3cacc66 100644
+index 4a460abdf71e10ccd4eb32940bb21141cde04e93..bc5494c34a7afc434c7b6822a2bda26927ab4adf 100644
 --- a/lib/l10n/app_localizations_en.dart
 +++ b/lib/l10n/app_localizations_en.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsEn extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsEn extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -675,11 +871,24 @@ index 4a460abdf71e10ccd4eb32940bb21141cde04e93..4086d76fd76865a066de6e80617b90fc
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect unavailable: $detail';
-@@ -30773,4 +30785,16 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
+@@ -30773,4 +30798,29 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
  
    @override
    String get homeCategoriesChip => 'Categories';
@@ -695,12 +904,25 @@ index 4a460abdf71e10ccd4eb32940bb21141cde04e93..4086d76fd76865a066de6e80617b90fc
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
  }
 diff --git a/lib/l10n/app_localizations_eo.dart b/lib/l10n/app_localizations_eo.dart
-index a8b851133688598a4bb5c7ba095fc63e6666955a..fc80ada323e46ed0f32b6ebebcb2bb6610da4f99 100644
+index a8b851133688598a4bb5c7ba095fc63e6666955a..487cef0b5c72382c6a6fe80a89a3aed83ed364a3 100644
 --- a/lib/l10n/app_localizations_eo.dart
 +++ b/lib/l10n/app_localizations_eo.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsEo extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsEo extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -715,15 +937,28 @@ index a8b851133688598a4bb5c7ba095fc63e6666955a..fc80ada323e46ed0f32b6ebebcb2bb66
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nedisponebla: $detail';
 diff --git a/lib/l10n/app_localizations_es.dart b/lib/l10n/app_localizations_es.dart
-index a2a67f3285f5ca88d5067bbc0cbe26550585d281..0b346330f0e9dc00eaef614d1ac5468a30b87d14 100644
+index a2a67f3285f5ca88d5067bbc0cbe26550585d281..0f55b1fb86a26e4b9ac53f2e9fb4539f6701c446 100644
 --- a/lib/l10n/app_localizations_es.dart
 +++ b/lib/l10n/app_localizations_es.dart
-@@ -143,6 +143,18 @@ class AppLocalizationsEs extends AppLocalizations {
+@@ -143,6 +143,31 @@ class AppLocalizationsEs extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -738,15 +973,28 @@ index a2a67f3285f5ca88d5067bbc0cbe26550585d281..0b346330f0e9dc00eaef614d1ac5468a
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect no disponible: $detail';
 diff --git a/lib/l10n/app_localizations_et.dart b/lib/l10n/app_localizations_et.dart
-index bab4f650f49b2a88202bcb3ac62b93604d05c7bc..c2044144e8f65cffd26412a592dea444900b4d5f 100644
+index bab4f650f49b2a88202bcb3ac62b93604d05c7bc..1a2db18d58a4e702bdfeb1709d54d56eeba11f38 100644
 --- a/lib/l10n/app_localizations_et.dart
 +++ b/lib/l10n/app_localizations_et.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsEt extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsEt extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -761,15 +1009,28 @@ index bab4f650f49b2a88202bcb3ac62b93604d05c7bc..c2044144e8f65cffd26412a592dea444
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect pole saadaval: $detail';
 diff --git a/lib/l10n/app_localizations_fa.dart b/lib/l10n/app_localizations_fa.dart
-index 8b705cc621b581ced9048adc4484d7cebec8cf7e..178551d594f8f4c1439d30adfdfb19ff587a671e 100644
+index 8b705cc621b581ced9048adc4484d7cebec8cf7e..1834b516a7fee02d79d71e68b0142e98fe9afd91 100644
 --- a/lib/l10n/app_localizations_fa.dart
 +++ b/lib/l10n/app_localizations_fa.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsFa extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsFa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -784,15 +1045,28 @@ index 8b705cc621b581ced9048adc4484d7cebec8cf7e..178551d594f8f4c1439d30adfdfb19ff
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect در دسترس نیست: $detail';
 diff --git a/lib/l10n/app_localizations_fi.dart b/lib/l10n/app_localizations_fi.dart
-index 123fbe694d8eb7c341d93bdd6deac6e2eb7c201e..463bb7aa834eecc990c9bd0027a053eca02267c9 100644
+index 123fbe694d8eb7c341d93bdd6deac6e2eb7c201e..81c5262c34bb8a470758277843db172e718e2d6d 100644
 --- a/lib/l10n/app_localizations_fi.dart
 +++ b/lib/l10n/app_localizations_fi.dart
-@@ -140,6 +140,18 @@ class AppLocalizationsFi extends AppLocalizations {
+@@ -140,6 +140,31 @@ class AppLocalizationsFi extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -807,15 +1081,28 @@ index 123fbe694d8eb7c341d93bdd6deac6e2eb7c201e..463bb7aa834eecc990c9bd0027a053ec
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Pikayhdistys ei käytettävissä: $detail';
 diff --git a/lib/l10n/app_localizations_fr.dart b/lib/l10n/app_localizations_fr.dart
-index b69ca10195b1c97c61a1fcaf29aa38aeaa3251b7..e59de1cafb24702c4a19977e7336923f424fb1c0 100644
+index b69ca10195b1c97c61a1fcaf29aa38aeaa3251b7..612adba5da078265175e105b008ce5813f99b22a 100644
 --- a/lib/l10n/app_localizations_fr.dart
 +++ b/lib/l10n/app_localizations_fr.dart
-@@ -140,6 +140,18 @@ class AppLocalizationsFr extends AppLocalizations {
+@@ -140,6 +140,31 @@ class AppLocalizationsFr extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -830,15 +1117,28 @@ index b69ca10195b1c97c61a1fcaf29aa38aeaa3251b7..e59de1cafb24702c4a19977e7336923f
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Quick Connect indisponible : $detail';
 diff --git a/lib/l10n/app_localizations_gl.dart b/lib/l10n/app_localizations_gl.dart
-index 2ee3ef8efc74d4751c8b0325b4cbced1de2fcc80..b12414e88bd46c922ccd6aba5c81b76adf5e499e 100644
+index 2ee3ef8efc74d4751c8b0325b4cbced1de2fcc80..e86ecbb7cbd91b8d31f0cf499b4218c2649fc337 100644
 --- a/lib/l10n/app_localizations_gl.dart
 +++ b/lib/l10n/app_localizations_gl.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsGl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsGl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -853,15 +1153,28 @@ index 2ee3ef8efc74d4751c8b0325b4cbced1de2fcc80..b12414e88bd46c922ccd6aba5c81b76a
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect non dispoñible: $detail';
 diff --git a/lib/l10n/app_localizations_he.dart b/lib/l10n/app_localizations_he.dart
-index bd9a5fbbfd05da79423d55645442c5a3f4513128..ff5069349c8f1dd7a61cc0a5b14dac5deca954be 100644
+index bd9a5fbbfd05da79423d55645442c5a3f4513128..38e4a4d4c5502a2c678e87077970537db7c37716 100644
 --- a/lib/l10n/app_localizations_he.dart
 +++ b/lib/l10n/app_localizations_he.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsHe extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsHe extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -876,15 +1189,28 @@ index bd9a5fbbfd05da79423d55645442c5a3f4513128..ff5069349c8f1dd7a61cc0a5b14dac5d
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect אינו זמין: $detail';
 diff --git a/lib/l10n/app_localizations_hi.dart b/lib/l10n/app_localizations_hi.dart
-index 68ca46d3b5e3de1ae11138f8b77a8675a93fdc41..eff153f679e49d8b8080679b2202ad8d8623b966 100644
+index 68ca46d3b5e3de1ae11138f8b77a8675a93fdc41..4e3e2142064fbe914642e06ce6766dc46d52430e 100644
 --- a/lib/l10n/app_localizations_hi.dart
 +++ b/lib/l10n/app_localizations_hi.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsHi extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsHi extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -899,15 +1225,28 @@ index 68ca46d3b5e3de1ae11138f8b77a8675a93fdc41..eff153f679e49d8b8080679b2202ad8d
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect उपलब्ध नहीं: $detail';
 diff --git a/lib/l10n/app_localizations_hr.dart b/lib/l10n/app_localizations_hr.dart
-index b6f3ae4002be4912a06360b69a590c304cc46b00..effa694b5e63792a3d6577883a737e51271283c0 100644
+index b6f3ae4002be4912a06360b69a590c304cc46b00..35ca9683ad8550febc38c66e814dc7920fb1d5af 100644
 --- a/lib/l10n/app_localizations_hr.dart
 +++ b/lib/l10n/app_localizations_hr.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsHr extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsHr extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -922,15 +1261,28 @@ index b6f3ae4002be4912a06360b69a590c304cc46b00..effa694b5e63792a3d6577883a737e51
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nije dostupan: $detail';
 diff --git a/lib/l10n/app_localizations_hu.dart b/lib/l10n/app_localizations_hu.dart
-index 1e09d17f59891c1d64a51f2e4c01b78cfb8cdc53..127532b538984c0f761ae566598cc340b78175e1 100644
+index 1e09d17f59891c1d64a51f2e4c01b78cfb8cdc53..0e0848c0082086e0bbfbba25d586338c6665aa1b 100644
 --- a/lib/l10n/app_localizations_hu.dart
 +++ b/lib/l10n/app_localizations_hu.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsHu extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsHu extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -945,15 +1297,28 @@ index 1e09d17f59891c1d64a51f2e4c01b78cfb8cdc53..127532b538984c0f761ae566598cc340
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nem érhető el: $detail';
 diff --git a/lib/l10n/app_localizations_id.dart b/lib/l10n/app_localizations_id.dart
-index dc9fbf88f7c2566b5ff539425fe71ecfb775a3d7..0bee71be4ae955393b657ebc87ab1a50d139b44f 100644
+index dc9fbf88f7c2566b5ff539425fe71ecfb775a3d7..6e4b478ca082ca8253d56359c4a07e237a735c69 100644
 --- a/lib/l10n/app_localizations_id.dart
 +++ b/lib/l10n/app_localizations_id.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsId extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsId extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -968,15 +1333,28 @@ index dc9fbf88f7c2566b5ff539425fe71ecfb775a3d7..0bee71be4ae955393b657ebc87ab1a50
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect tidak tersedia: $detail';
 diff --git a/lib/l10n/app_localizations_it.dart b/lib/l10n/app_localizations_it.dart
-index a366610b7e9502e07e24121647069881f81267a6..097e1695a87259850e0711aa1a0b926949bb58b6 100644
+index a366610b7e9502e07e24121647069881f81267a6..b65c43d5566f8dcf59df07eb02ea94425f3b7502 100644
 --- a/lib/l10n/app_localizations_it.dart
 +++ b/lib/l10n/app_localizations_it.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsIt extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsIt extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -991,15 +1369,28 @@ index a366610b7e9502e07e24121647069881f81267a6..097e1695a87259850e0711aa1a0b9269
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect non disponibile: $detail';
 diff --git a/lib/l10n/app_localizations_ja.dart b/lib/l10n/app_localizations_ja.dart
-index 72f72b8edacdebb67ce84745c077b6b747c58198..47f207d7e9129fb2da1703c046104e2596c94127 100644
+index 72f72b8edacdebb67ce84745c077b6b747c58198..04feedc58f3cf3917f118589415ec38edbda4fef 100644
 --- a/lib/l10n/app_localizations_ja.dart
 +++ b/lib/l10n/app_localizations_ja.dart
-@@ -138,6 +138,18 @@ class AppLocalizationsJa extends AppLocalizations {
+@@ -138,6 +138,31 @@ class AppLocalizationsJa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1014,15 +1405,28 @@ index 72f72b8edacdebb67ce84745c077b6b747c58198..47f207d7e9129fb2da1703c046104e25
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect を利用できません: $detail';
 diff --git a/lib/l10n/app_localizations_kk.dart b/lib/l10n/app_localizations_kk.dart
-index 87f90324f74c72a12a45c29e970ced1bfc77744d..0d7d9b0280acd7287a50744a08f0814a03004623 100644
+index 87f90324f74c72a12a45c29e970ced1bfc77744d..e95b8caa211c62388be52359b2f668d5e7016a16 100644
 --- a/lib/l10n/app_localizations_kk.dart
 +++ b/lib/l10n/app_localizations_kk.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsKk extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsKk extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1037,15 +1441,28 @@ index 87f90324f74c72a12a45c29e970ced1bfc77744d..0d7d9b0280acd7287a50744a08f0814a
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect қолжетімсіз: $detail';
 diff --git a/lib/l10n/app_localizations_kn.dart b/lib/l10n/app_localizations_kn.dart
-index 7b4834c7c12f2a0f8d718ec139ed10c3a061ee06..7b118e11b8e87d71a16f68fd19c3c107936d82a4 100644
+index 7b4834c7c12f2a0f8d718ec139ed10c3a061ee06..3d597f809bfb1564314afe65e26f6b3f20f7c7c3 100644
 --- a/lib/l10n/app_localizations_kn.dart
 +++ b/lib/l10n/app_localizations_kn.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsKn extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsKn extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1060,15 +1477,28 @@ index 7b4834c7c12f2a0f8d718ec139ed10c3a061ee06..7b118e11b8e87d71a16f68fd19c3c107
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ಲಭ್ಯವಿಲ್ಲ: $detail';
 diff --git a/lib/l10n/app_localizations_ko.dart b/lib/l10n/app_localizations_ko.dart
-index 623310c0c6e057db1f63e56ffe96c3e7174a19b9..9e751251f12dd005c0cd2d1bd928e4ddfda86c73 100644
+index 623310c0c6e057db1f63e56ffe96c3e7174a19b9..8c8f87901c09ecc86414df326b28f7b68687cdb7 100644
 --- a/lib/l10n/app_localizations_ko.dart
 +++ b/lib/l10n/app_localizations_ko.dart
-@@ -136,6 +136,18 @@ class AppLocalizationsKo extends AppLocalizations {
+@@ -136,6 +136,31 @@ class AppLocalizationsKo extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1083,15 +1513,28 @@ index 623310c0c6e057db1f63e56ffe96c3e7174a19b9..9e751251f12dd005c0cd2d1bd928e4dd
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Quick Connect를 사용할 수 없습니다: $detail';
 diff --git a/lib/l10n/app_localizations_lt.dart b/lib/l10n/app_localizations_lt.dart
-index b057d10b562cc7561c9418e04c3178d50bde116c..93525cc833b1c072aa061457a848daf3c1e6f8c3 100644
+index b057d10b562cc7561c9418e04c3178d50bde116c..b8610054f58af4876e0c5f0cc24342eb9c764e1d 100644
 --- a/lib/l10n/app_localizations_lt.dart
 +++ b/lib/l10n/app_localizations_lt.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsLt extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsLt extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1106,15 +1549,28 @@ index b057d10b562cc7561c9418e04c3178d50bde116c..93525cc833b1c072aa061457a848daf3
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nepasiekiamas: $detail';
 diff --git a/lib/l10n/app_localizations_lv.dart b/lib/l10n/app_localizations_lv.dart
-index d3bb2d32708eabcc1a81d4ae716e890078833c32..ac1b428ba8f7a905969264b66e26a0d297494409 100644
+index d3bb2d32708eabcc1a81d4ae716e890078833c32..a3588e78c559a339c755812b76bb7f02ed0610cb 100644
 --- a/lib/l10n/app_localizations_lv.dart
 +++ b/lib/l10n/app_localizations_lv.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsLv extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsLv extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1129,15 +1585,28 @@ index d3bb2d32708eabcc1a81d4ae716e890078833c32..ac1b428ba8f7a905969264b66e26a0d2
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nav pieejams: $detail';
 diff --git a/lib/l10n/app_localizations_mk.dart b/lib/l10n/app_localizations_mk.dart
-index 66ae1a22b7d2bc0f1d05473e261fb4e176e4eaba..bf5665cdde2199248323be1d3be6a5d5285ae6dc 100644
+index 66ae1a22b7d2bc0f1d05473e261fb4e176e4eaba..f3802b6a5aa4b40c078b0c8730e7b203b4fd650e 100644
 --- a/lib/l10n/app_localizations_mk.dart
 +++ b/lib/l10n/app_localizations_mk.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsMk extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsMk extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1152,15 +1621,28 @@ index 66ae1a22b7d2bc0f1d05473e261fb4e176e4eaba..bf5665cdde2199248323be1d3be6a5d5
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect е недостапен: $detail';
 diff --git a/lib/l10n/app_localizations_ml.dart b/lib/l10n/app_localizations_ml.dart
-index 5a4068d5ad6acf688d992b2cd79a1dcb83800c2f..5443955111d34c184192c5a4be791c44187a18bc 100644
+index 5a4068d5ad6acf688d992b2cd79a1dcb83800c2f..483cd804d36dd78e4eb9d7eed2a3809f55edcee2 100644
 --- a/lib/l10n/app_localizations_ml.dart
 +++ b/lib/l10n/app_localizations_ml.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsMl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsMl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1175,15 +1657,28 @@ index 5a4068d5ad6acf688d992b2cd79a1dcb83800c2f..5443955111d34c184192c5a4be791c44
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ലഭ്യമല്ല: $detail';
 diff --git a/lib/l10n/app_localizations_mn.dart b/lib/l10n/app_localizations_mn.dart
-index 8803b80f7e5b6c4ea00288da6a18672ae4a41b38..1497da8baa4e2b995e7e5d6a1048790365e68651 100644
+index 8803b80f7e5b6c4ea00288da6a18672ae4a41b38..904ed21bbee308cbe1e187b7c5b015ed250c8043 100644
 --- a/lib/l10n/app_localizations_mn.dart
 +++ b/lib/l10n/app_localizations_mn.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsMn extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsMn extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1198,15 +1693,28 @@ index 8803b80f7e5b6c4ea00288da6a18672ae4a41b38..1497da8baa4e2b995e7e5d6a10487903
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect боломжгүй: $detail';
 diff --git a/lib/l10n/app_localizations_nb.dart b/lib/l10n/app_localizations_nb.dart
-index 4108ff42765c976909af5e7960a9424dc3a1b8f0..ea53e1319fe43957d79f99ee7e020ef2add5257a 100644
+index 4108ff42765c976909af5e7960a9424dc3a1b8f0..f593eba4a969021f145fe79cbc81ca92b255caa7 100644
 --- a/lib/l10n/app_localizations_nb.dart
 +++ b/lib/l10n/app_localizations_nb.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsNb extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsNb extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1221,15 +1729,28 @@ index 4108ff42765c976909af5e7960a9424dc3a1b8f0..ea53e1319fe43957d79f99ee7e020ef2
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Hurtigkobling er utilgjengelig: $detail';
 diff --git a/lib/l10n/app_localizations_nl.dart b/lib/l10n/app_localizations_nl.dart
-index 77504b39d174395d3a651b563491fd7542693bc1..f0264f82aa95d0b81227367f4c1d60b9501ab7bb 100644
+index 77504b39d174395d3a651b563491fd7542693bc1..f5e911a3e3ec460f6d7a6a0a59d95069229ef040 100644
 --- a/lib/l10n/app_localizations_nl.dart
 +++ b/lib/l10n/app_localizations_nl.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsNl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsNl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1244,15 +1765,28 @@ index 77504b39d174395d3a651b563491fd7542693bc1..f0264f82aa95d0b81227367f4c1d60b9
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect niet beschikbaar: $detail';
 diff --git a/lib/l10n/app_localizations_pa.dart b/lib/l10n/app_localizations_pa.dart
-index 9f21555b17619731ec0e24b7260c924ee241c4f2..6c0417a140a32d93ba463b99f0b5b06a90c6afdd 100644
+index 9f21555b17619731ec0e24b7260c924ee241c4f2..af88ab9b399134abe6b2a57c4df49618cef61456 100644
 --- a/lib/l10n/app_localizations_pa.dart
 +++ b/lib/l10n/app_localizations_pa.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsPa extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsPa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1267,15 +1801,28 @@ index 9f21555b17619731ec0e24b7260c924ee241c4f2..6c0417a140a32d93ba463b99f0b5b06a
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ਉਪਲਬਧ ਨਹੀਂ: $detail';
 diff --git a/lib/l10n/app_localizations_pl.dart b/lib/l10n/app_localizations_pl.dart
-index 334b82e479976a0574b35dca8b59ab4d63c6d5ad..a5b5afedf07f8dce3cdbab2291d41482c6ad24b6 100644
+index 334b82e479976a0574b35dca8b59ab4d63c6d5ad..463bc742c84ae14c5ebee1c45352618b1bade3d7 100644
 --- a/lib/l10n/app_localizations_pl.dart
 +++ b/lib/l10n/app_localizations_pl.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsPl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsPl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1290,15 +1837,28 @@ index 334b82e479976a0574b35dca8b59ab4d63c6d5ad..a5b5afedf07f8dce3cdbab2291d41482
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect niedostępne: $detail';
 diff --git a/lib/l10n/app_localizations_pt.dart b/lib/l10n/app_localizations_pt.dart
-index ab2510fff7c9b5de730e7c3b1995dacde6b428ff..f417c0ef93af2fc02feb88e4fbfb1b0eba2bb1ff 100644
+index ab2510fff7c9b5de730e7c3b1995dacde6b428ff..b7086c0dddfd21307b12f0f8fd324da896a3752f 100644
 --- a/lib/l10n/app_localizations_pt.dart
 +++ b/lib/l10n/app_localizations_pt.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsPt extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsPt extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1313,15 +1873,28 @@ index ab2510fff7c9b5de730e7c3b1995dacde6b428ff..f417c0ef93af2fc02feb88e4fbfb1b0e
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect indisponível: $detail';
 diff --git a/lib/l10n/app_localizations_ro.dart b/lib/l10n/app_localizations_ro.dart
-index dc28a545b1b503b8fca2e5f40b0772d1ad7ab889..56dba88706938619d765bf257a7353b60f6e4b00 100644
+index dc28a545b1b503b8fca2e5f40b0772d1ad7ab889..1ad61ba4ba2440a3f8abc33baf46e86344b19841 100644
 --- a/lib/l10n/app_localizations_ro.dart
 +++ b/lib/l10n/app_localizations_ro.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsRo extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsRo extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1336,15 +1909,28 @@ index dc28a545b1b503b8fca2e5f40b0772d1ad7ab889..56dba88706938619d765bf257a7353b6
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect indisponibil: $detail';
 diff --git a/lib/l10n/app_localizations_ru.dart b/lib/l10n/app_localizations_ru.dart
-index d4b6f459f997bc1b1141adb3b7cd479aa73e9f0e..0eadcbe5a13cff344279f44c246b6b74aabaa35e 100644
+index d4b6f459f997bc1b1141adb3b7cd479aa73e9f0e..bcb2c806650d8471c6dc6acad2a27122b0e59d01 100644
 --- a/lib/l10n/app_localizations_ru.dart
 +++ b/lib/l10n/app_localizations_ru.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsRu extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsRu extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1359,15 +1945,28 @@ index d4b6f459f997bc1b1141adb3b7cd479aa73e9f0e..0eadcbe5a13cff344279f44c246b6b74
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect недоступен: $detail';
 diff --git a/lib/l10n/app_localizations_si.dart b/lib/l10n/app_localizations_si.dart
-index e262a0048e63a5a77020c15be2e23dd1703f3477..519965c7989f144beb2bae1b915598fe6eabcfab 100644
+index e262a0048e63a5a77020c15be2e23dd1703f3477..c8548a6c8368b0263c1ee8a299f9ff48ce92b42a 100644
 --- a/lib/l10n/app_localizations_si.dart
 +++ b/lib/l10n/app_localizations_si.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSi extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSi extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1382,15 +1981,28 @@ index e262a0048e63a5a77020c15be2e23dd1703f3477..519965c7989f144beb2bae1b915598fe
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ලබා ගත නොහැක: $detail';
 diff --git a/lib/l10n/app_localizations_sk.dart b/lib/l10n/app_localizations_sk.dart
-index 23a7a302739121fb14e1731ef76804a1f9388b3b..a2a634b7ca20d8fd41c1bd45c495d98b7e797439 100644
+index 23a7a302739121fb14e1731ef76804a1f9388b3b..3f87a142947a78bf6e3c313fb4218d639d96474d 100644
 --- a/lib/l10n/app_localizations_sk.dart
 +++ b/lib/l10n/app_localizations_sk.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSk extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSk extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1405,15 +2017,28 @@ index 23a7a302739121fb14e1731ef76804a1f9388b3b..a2a634b7ca20d8fd41c1bd45c495d98b
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nie je dostupný: $detail';
 diff --git a/lib/l10n/app_localizations_sl.dart b/lib/l10n/app_localizations_sl.dart
-index 6c73b32fdbe786c822ceb1cb7972b2409e66dd80..4e68e36e800c1041b0ca7355de720276192ac1d1 100644
+index 6c73b32fdbe786c822ceb1cb7972b2409e66dd80..1ddccef04883950b8bfc7fcff3660bb520d872c1 100644
 --- a/lib/l10n/app_localizations_sl.dart
 +++ b/lib/l10n/app_localizations_sl.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1428,15 +2053,28 @@ index 6c73b32fdbe786c822ceb1cb7972b2409e66dd80..4e68e36e800c1041b0ca7355de720276
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ni na voljo: $detail';
 diff --git a/lib/l10n/app_localizations_sq.dart b/lib/l10n/app_localizations_sq.dart
-index aeda9b139856cdba82accc3f5533b7aa8b8651a6..44515252155f1d2d70a294ab099ea48ad9807c55 100644
+index aeda9b139856cdba82accc3f5533b7aa8b8651a6..0d9d2e93b6d792fc4464131d5fa40bf0a384fc13 100644
 --- a/lib/l10n/app_localizations_sq.dart
 +++ b/lib/l10n/app_localizations_sq.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSq extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSq extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1451,15 +2089,28 @@ index aeda9b139856cdba82accc3f5533b7aa8b8651a6..44515252155f1d2d70a294ab099ea48a
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect nuk ofrohet: $detail';
 diff --git a/lib/l10n/app_localizations_sr.dart b/lib/l10n/app_localizations_sr.dart
-index 768ab04863ec4265fee7c3e35ac2b2314dd42df5..7d8019ff4476a8ddf58ef16963c46ab234669403 100644
+index 768ab04863ec4265fee7c3e35ac2b2314dd42df5..53f835d6f86b88d1687fcc45a731dfa99348d14d 100644
 --- a/lib/l10n/app_localizations_sr.dart
 +++ b/lib/l10n/app_localizations_sr.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSr extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSr extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1474,15 +2125,28 @@ index 768ab04863ec4265fee7c3e35ac2b2314dd42df5..7d8019ff4476a8ddf58ef16963c46ab2
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Брзо повезивање није доступно: $detail';
 diff --git a/lib/l10n/app_localizations_sv.dart b/lib/l10n/app_localizations_sv.dart
-index 0bdf95091128288bc5fbe279cb92d62c6af645b0..f0fe78e00e0e6cfa34ae8cd0881e41314fc7b1a2 100644
+index 0bdf95091128288bc5fbe279cb92d62c6af645b0..91598a4ea1a7e743db43786fc8fbd2c9544d1322 100644
 --- a/lib/l10n/app_localizations_sv.dart
 +++ b/lib/l10n/app_localizations_sv.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSv extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSv extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1497,15 +2161,28 @@ index 0bdf95091128288bc5fbe279cb92d62c6af645b0..f0fe78e00e0e6cfa34ae8cd0881e4131
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect är inte tillgängligt: $detail';
 diff --git a/lib/l10n/app_localizations_sw.dart b/lib/l10n/app_localizations_sw.dart
-index 94bf9f435510d48c97bb18feb58ab804fe869023..d648a2d546b85dfebfff41a5114f6385fe7e2aef 100644
+index 94bf9f435510d48c97bb18feb58ab804fe869023..c8d9e89830c568317d8c507da8da3d8f74a38240 100644
 --- a/lib/l10n/app_localizations_sw.dart
 +++ b/lib/l10n/app_localizations_sw.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsSw extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsSw extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1520,15 +2197,28 @@ index 94bf9f435510d48c97bb18feb58ab804fe869023..d648a2d546b85dfebfff41a5114f6385
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect haipatikani: $detail';
 diff --git a/lib/l10n/app_localizations_ta.dart b/lib/l10n/app_localizations_ta.dart
-index 6f70cf1320284a317ee811f3d98c1e19929b2f37..2d3f5f12a7bf097bdaf444660fda88994eac658d 100644
+index 6f70cf1320284a317ee811f3d98c1e19929b2f37..0d7cc0d0d2e6c5866657da5efdeed401e3d3379f 100644
 --- a/lib/l10n/app_localizations_ta.dart
 +++ b/lib/l10n/app_localizations_ta.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsTa extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsTa extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1543,15 +2233,28 @@ index 6f70cf1320284a317ee811f3d98c1e19929b2f37..2d3f5f12a7bf097bdaf444660fda8899
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect கிடைக்கவில்லை: $detail';
 diff --git a/lib/l10n/app_localizations_te.dart b/lib/l10n/app_localizations_te.dart
-index 460c21e8cea6d349c69a97b3dbdc8d647c450f48..fb91e69f2cb6bf1538840013cd06ba1d2245e9ab 100644
+index 460c21e8cea6d349c69a97b3dbdc8d647c450f48..5d1b672ea2c9b665971c9f55bef4f0ff4931a4db 100644
 --- a/lib/l10n/app_localizations_te.dart
 +++ b/lib/l10n/app_localizations_te.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsTe extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsTe extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1566,15 +2269,28 @@ index 460c21e8cea6d349c69a97b3dbdc8d647c450f48..fb91e69f2cb6bf1538840013cd06ba1d
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect అందుబాటులో లేదు: $detail';
 diff --git a/lib/l10n/app_localizations_th.dart b/lib/l10n/app_localizations_th.dart
-index 94dc0256ba075f4139e81ddc38115c543e295e26..20d725435a9889fe840f873f5c2649e53d312eff 100644
+index 94dc0256ba075f4139e81ddc38115c543e295e26..435e0671d78999da70581e106d94d8e0a71373b4 100644
 --- a/lib/l10n/app_localizations_th.dart
 +++ b/lib/l10n/app_localizations_th.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsTh extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsTh extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1589,15 +2305,28 @@ index 94dc0256ba075f4139e81ddc38115c543e295e26..20d725435a9889fe840f873f5c2649e5
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect ใช้งานไม่ได้: $detail';
 diff --git a/lib/l10n/app_localizations_tl.dart b/lib/l10n/app_localizations_tl.dart
-index 67eb7abdda4a47a19796005071972c38f6b5bde8..d3942a4d5db577bca0d4e28a78a77763c0a7fc25 100644
+index 67eb7abdda4a47a19796005071972c38f6b5bde8..8c3d390b5c38a8b4388845d48c247d6711b82e2a 100644
 --- a/lib/l10n/app_localizations_tl.dart
 +++ b/lib/l10n/app_localizations_tl.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsTl extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsTl extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1612,15 +2341,28 @@ index 67eb7abdda4a47a19796005071972c38f6b5bde8..d3942a4d5db577bca0d4e28a78a77763
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Hindi available ang QuickConnect: $detail';
 diff --git a/lib/l10n/app_localizations_tr.dart b/lib/l10n/app_localizations_tr.dart
-index fcc7962b166cc19ed6882dd5d5bf3995f7cf187f..8d3c052f94727d5bdf7fb409a673284355f43e33 100644
+index fcc7962b166cc19ed6882dd5d5bf3995f7cf187f..5c01d92ea12fd03c5c6ddcb7f807c10409c43934 100644
 --- a/lib/l10n/app_localizations_tr.dart
 +++ b/lib/l10n/app_localizations_tr.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsTr extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsTr extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1635,15 +2377,28 @@ index fcc7962b166cc19ed6882dd5d5bf3995f7cf187f..8d3c052f94727d5bdf7fb409a6732843
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'Hızlı Bağlantı Kullanılamıyor: $detail';
 diff --git a/lib/l10n/app_localizations_ug.dart b/lib/l10n/app_localizations_ug.dart
-index 2b0b0722622ae28c12a4f635d3e6d1f7b2de6c3e..2c894446216c021137f33695af72bbd5ef9233ae 100644
+index 2b0b0722622ae28c12a4f635d3e6d1f7b2de6c3e..2a046108a874c59dded29372630744dfd9af3c34 100644
 --- a/lib/l10n/app_localizations_ug.dart
 +++ b/lib/l10n/app_localizations_ug.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsUg extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsUg extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1658,15 +2413,28 @@ index 2b0b0722622ae28c12a4f635d3e6d1f7b2de6c3e..2c894446216c021137f33695af72bbd5
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect نى ئىشلەتكىلى بولمايدۇ: $detail';
 diff --git a/lib/l10n/app_localizations_uk.dart b/lib/l10n/app_localizations_uk.dart
-index 11e7f45974a27833e7039e75ae5d2a893a1f1f99..4c6cbc71fd123be71e2991421d7eb25897f65fd7 100644
+index 11e7f45974a27833e7039e75ae5d2a893a1f1f99..870f50ac50ed6d9fe3ce619919699725cd8b3d66 100644
 --- a/lib/l10n/app_localizations_uk.dart
 +++ b/lib/l10n/app_localizations_uk.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsUk extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsUk extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1681,15 +2449,28 @@ index 11e7f45974a27833e7039e75ae5d2a893a1f1f99..4c6cbc71fd123be71e2991421d7eb258
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect недоступний: $detail';
 diff --git a/lib/l10n/app_localizations_vi.dart b/lib/l10n/app_localizations_vi.dart
-index 69d0755c1409ed74f0f35a98ee919f0065aca32a..2920be65d7fc47e1c7b844a7f37e9b3caa667d45 100644
+index 69d0755c1409ed74f0f35a98ee919f0065aca32a..e303e9d05470ca26ff2ef648708e296387c725e5 100644
 --- a/lib/l10n/app_localizations_vi.dart
 +++ b/lib/l10n/app_localizations_vi.dart
-@@ -139,6 +139,18 @@ class AppLocalizationsVi extends AppLocalizations {
+@@ -139,6 +139,31 @@ class AppLocalizationsVi extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1704,15 +2485,28 @@ index 69d0755c1409ed74f0f35a98ee919f0065aca32a..2920be65d7fc47e1c7b844a7f37e9b3c
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect không có sẵn: $detail';
 diff --git a/lib/l10n/app_localizations_yue.dart b/lib/l10n/app_localizations_yue.dart
-index 94b08e592f519d4904e782acfc4ddae9ae877dae..9b2356348ffcae16981bf854ee65855b6c166d14 100644
+index 94b08e592f519d4904e782acfc4ddae9ae877dae..f26bb0ca7a313dcff316641410f36c20e7f59d2a 100644
 --- a/lib/l10n/app_localizations_yue.dart
 +++ b/lib/l10n/app_localizations_yue.dart
-@@ -138,6 +138,18 @@ class AppLocalizationsYue extends AppLocalizations {
+@@ -138,6 +138,31 @@ class AppLocalizationsYue extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1727,15 +2521,28 @@ index 94b08e592f519d4904e782acfc4ddae9ae877dae..9b2356348ffcae16981bf854ee65855b
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return 'QuickConnect 用唔到：$detail';
 diff --git a/lib/l10n/app_localizations_zh.dart b/lib/l10n/app_localizations_zh.dart
-index 9ad88e1d7f83747cd957a271ec1466289736946a..165df8a136538989a8d2dfba2b4e3f50f9f8f1c2 100644
+index 9ad88e1d7f83747cd957a271ec1466289736946a..80ff18ca3cb74b3a10451b66dd765afbdd136cf5 100644
 --- a/lib/l10n/app_localizations_zh.dart
 +++ b/lib/l10n/app_localizations_zh.dart
-@@ -135,6 +135,18 @@ class AppLocalizationsZh extends AppLocalizations {
+@@ -135,6 +135,31 @@ class AppLocalizationsZh extends AppLocalizations {
    @override
    String get homeCategoriesChip => 'Categories';
  
@@ -1750,16 +2557,29 @@ index 9ad88e1d7f83747cd957a271ec1466289736946a..165df8a136538989a8d2dfba2b4e3f50
 +
 +  @override
 +  String get soulflixUpdateLater => 'Later';
++
++  @override
++  String soulflixUpdateDownloaderCode(String code) {
++    return 'Open the Downloader app and enter code $code';
++  }
++
++  @override
++  String soulflixUpdateVisitUrl(String url) {
++    return 'On your phone or computer, go to $url';
++  }
++
++  @override
++  String get soulflixUpdateOk => 'OK';
 +
    @override
    String quickConnectUnavailable(String detail) {
      return '快速连接不可用：$detail';
 diff --git a/lib/soulflix/soulflix_update.dart b/lib/soulflix/soulflix_update.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..2679be6b894c8263419b107f11a8111afaccf202
+index 0000000000000000000000000000000000000000..8679bca0a4b8f211c4b3631fa1b80e38774a64e2
 --- /dev/null
 +++ b/lib/soulflix/soulflix_update.dart
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,135 @@
 +// SOULFLIX: the update check's rules. AppUpdateService (upstream's checker,
 +// repurposed) asks SoulflixUpdate.fetch for release/version.json instead of
 +// the upstream project's GitHub releases. Added by 06-update-check.patch.
@@ -1818,6 +2638,17 @@ index 0000000000000000000000000000000000000000..2679be6b894c8263419b107f11a8111a
 +    'SOULFLIX_UPDATE_URL',
 +    defaultValue: defaultUrl,
 +  );
++
++  /// The Downloader app's code for the APK (--dart-define=SOULFLIX_UPDATE_CODE=...),
++  /// empty when there isn't one.
++  static const code = String.fromEnvironment('SOULFLIX_UPDATE_CODE');
++
++  /// [apkUrl] as host + path, short enough to type from a dialog.
++  static String shortUrl(String apkUrl) {
++    final uri = Uri.tryParse(apkUrl);
++    if (uri == null || uri.host.isEmpty) return apkUrl;
++    return '${uri.host}${uri.path}';
++  }
 +
 +  /// Whether this build checks for updates: Android only (Fire TV, Google TV,
 +  /// phones), not a Play Store bundle. iOS and tvOS update through TestFlight.
@@ -1886,10 +2717,10 @@ index 0000000000000000000000000000000000000000..2679be6b894c8263419b107f11a8111a
 +}
 diff --git a/lib/soulflix/soulflix_update_prompt.dart b/lib/soulflix/soulflix_update_prompt.dart
 new file mode 100644
-index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc528702b9e6dd6
+index 0000000000000000000000000000000000000000..5c26548068022574c1f5d7d118e23324311b6198
 --- /dev/null
 +++ b/lib/soulflix/soulflix_update_prompt.dart
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,251 @@
 +// SOULFLIX: the "Update available" dialog and what raises it at launch.
 +// Added by 06-update-check.patch.
 +import 'dart:async';
@@ -1900,6 +2731,9 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +
 +import '../data/services/app_update_service.dart';
 +import '../l10n/app_localizations.dart';
++import '../ui/navigation/destinations.dart';
++import '../util/platform_detection.dart';
++import 'soulflix_update.dart';
 +
 +typedef SoulflixUpdateCheck = Future<DesktopUpdateInfo?> Function();
 +typedef SoulflixUrlLauncher = Future<bool> Function(Uri uri);
@@ -1908,44 +2742,126 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +    launchUrl(uri, mode: LaunchMode.externalApplication);
 +
 +/// "Update available / A new version of SOULFLIX is ready. Update now?" with
-+/// Update and Later. Update (focused when it opens, so OK on the remote
-+/// takes it; left goes to Later) opens the APK link outside the app.
++/// Update and Later. Update is focused when it opens, so OK on the remote
++/// takes it, and left goes to Later.
++///
++/// Update opens the APK link outside the app. A stock Fire TV or Google TV
++/// has nothing that opens a web link, so on a TV (and anywhere the link
++/// can't be opened) the dialog turns into install instructions instead:
++/// the Downloader app's [code] if the build has one, else the link's address.
 +Future<void> showSoulflixUpdateDialog(
 +  BuildContext context,
 +  DesktopUpdateInfo update, {
 +  SoulflixUrlLauncher launch = _launchExternally,
-+}) async {
-+  final accepted = await showDialog<bool>(
++  String code = SoulflixUpdate.code,
++}) {
++  return showDialog<void>(
 +    context: context,
-+    builder: (ctx) {
-+      final l10n = AppLocalizations.of(ctx);
++    builder: (_) =>
++        _SoulflixUpdateDialog(update: update, launch: launch, code: code),
++  );
++}
++
++class _SoulflixUpdateDialog extends StatefulWidget {
++  const _SoulflixUpdateDialog({
++    required this.update,
++    required this.launch,
++    required this.code,
++  });
++
++  final DesktopUpdateInfo update;
++  final SoulflixUrlLauncher launch;
++  final String code;
++
++  @override
++  State<_SoulflixUpdateDialog> createState() => _SoulflixUpdateDialogState();
++}
++
++class _SoulflixUpdateDialogState extends State<_SoulflixUpdateDialog> {
++  final _okNode = FocusNode(debugLabel: 'soulflix-update-ok');
++  bool _instructions = false;
++  bool _busy = false;
++
++  @override
++  void dispose() {
++    _okNode.dispose();
++    super.dispose();
++  }
++
++  void _showInstructions() {
++    setState(() => _instructions = true);
++    WidgetsBinding.instance.addPostFrameCallback((_) {
++      if (mounted) _okNode.requestFocus();
++    });
++  }
++
++  Future<void> _update() async {
++    if (_busy) return;
++    if (PlatformDetection.isTV) {
++      _showInstructions();
++      return;
++    }
++    _busy = true;
++    var opened = false;
++    try {
++      opened = await widget.launch(widget.update.downloadUri);
++    } catch (_) {}
++    _busy = false;
++    if (!mounted) return;
++    if (opened) {
++      Navigator.of(context).pop();
++    } else {
++      _showInstructions();
++    }
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final l10n = AppLocalizations.of(context);
++    if (_instructions) {
++      final text = widget.code.isNotEmpty
++          ? l10n.soulflixUpdateDownloaderCode(widget.code)
++          : l10n.soulflixUpdateVisitUrl(
++              SoulflixUpdate.shortUrl(widget.update.downloadUri.toString()),
++            );
 +      return AlertDialog(
 +        title: Text(l10n.soulflixUpdateTitle),
-+        content: Text(l10n.soulflixUpdateBody),
++        content: Text(text),
 +        actions: [
-+          TextButton(
-+            onPressed: () => Navigator.of(ctx).pop(false),
-+            child: Text(l10n.soulflixUpdateLater),
-+          ),
 +          FilledButton(
++            focusNode: _okNode,
 +            autofocus: true,
-+            onPressed: () => Navigator.of(ctx).pop(true),
-+            child: Text(l10n.soulflixUpdateAction),
++            onPressed: () => Navigator.of(context).pop(),
++            child: Text(l10n.soulflixUpdateOk),
 +          ),
 +        ],
 +      );
-+    },
-+  );
-+  if (accepted != true) return;
-+  try {
-+    await launch(update.downloadUri);
-+  } catch (_) {}
++    }
++    return AlertDialog(
++      title: Text(l10n.soulflixUpdateTitle),
++      content: Text(l10n.soulflixUpdateBody),
++      actions: [
++        TextButton(
++          onPressed: () => Navigator.of(context).pop(),
++          child: Text(l10n.soulflixUpdateLater),
++        ),
++        FilledButton(
++          autofocus: true,
++          onPressed: _update,
++          child: Text(l10n.soulflixUpdateAction),
++        ),
++      ],
++    );
++  }
 +}
 +
 +/// Checks for an update once the launch intro is over and offers it. Draws
 +/// nothing. Sits in the app shell (app.dart), where the intro (05) plays
 +/// over the app: the intro ends by 2 s, this waits [afterIntro] after the
 +/// first frame, so the dialog never shows under or through it.
++///
++/// Never over a player: if the current route is one when an update turns up
++/// it waits for [routeChanges] to leave the player (or for the next launch).
 +class SoulflixUpdatePrompt extends StatefulWidget {
 +  const SoulflixUpdatePrompt({
 +    super.key,
@@ -1953,6 +2869,9 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +    this.checkForUpdate,
 +    this.launch = _launchExternally,
 +    this.afterIntro = defaultAfterIntro,
++    this.currentPath,
++    this.routeChanges,
++    this.code = SoulflixUpdate.code,
 +  });
 +
 +  static const defaultAfterIntro = Duration(seconds: 3);
@@ -1967,12 +2886,21 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +  final SoulflixUrlLauncher launch;
 +  final Duration afterIntro;
 +
++  /// The current route's path, and something that tells when it may have
++  /// changed (the router's delegate).
++  final String Function()? currentPath;
++  final Listenable? routeChanges;
++
++  final String code;
++
 +  @override
 +  State<SoulflixUpdatePrompt> createState() => _SoulflixUpdatePromptState();
 +}
 +
 +class _SoulflixUpdatePromptState extends State<SoulflixUpdatePrompt> {
 +  Timer? _timer;
++  DesktopUpdateInfo? _pending;
++  bool _listening = false;
 +
 +  @override
 +  void initState() {
@@ -1986,6 +2914,7 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +  @override
 +  void dispose() {
 +    _timer?.cancel();
++    _stopListening();
 +    super.dispose();
 +  }
 +
@@ -1996,10 +2925,48 @@ index 0000000000000000000000000000000000000000..fbc99ac9fd81a2716ea108750dc52870
 +          GetIt.instance<AppUpdateService>().checkForUpdateIfDue;
 +      final update = await check();
 +      if (!mounted || update == null) return;
-+      final context = widget.dialogContext();
-+      if (context == null || !context.mounted) return;
-+      await showSoulflixUpdateDialog(context, update, launch: widget.launch);
++      _pending = update;
++      _offer();
 +    } catch (_) {}
++  }
++
++  bool get _onPlayer =>
++      Destinations.isPlayerRoute(widget.currentPath?.call() ?? '');
++
++  void _offer() {
++    final update = _pending;
++    if (update == null || !mounted) return;
++    if (_onPlayer) {
++      if (!_listening) {
++        _listening = true;
++        widget.routeChanges?.addListener(_onRouteChanged);
++      }
++      return;
++    }
++    _stopListening();
++    _pending = null;
++    final context = widget.dialogContext();
++    if (context == null || !context.mounted) return;
++    unawaited(
++      showSoulflixUpdateDialog(
++        context,
++        update,
++        launch: widget.launch,
++        code: widget.code,
++      ),
++    );
++  }
++
++  void _onRouteChanged() {
++    // Not while the router is still building the new route.
++    WidgetsBinding.instance.addPostFrameCallback((_) => _offer());
++    WidgetsBinding.instance.ensureVisualUpdate();
++  }
++
++  void _stopListening() {
++    if (!_listening) return;
++    _listening = false;
++    widget.routeChanges?.removeListener(_onRouteChanged);
 +  }
 +
 +  @override
