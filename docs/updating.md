@@ -64,14 +64,15 @@ the dry run lists which patches would change.
        01-identity.patch ... 06-update-check.patch: byte-identical to the committed patch
        nothing would change
 
-`scripts/update_upstream.sh --dry-run 3.1.0` (previous tag):
+`scripts/update_upstream.sh --dry-run 3.1.0` (previous tag), after the version anchor became a
+regex (`^version: \d+\.\d+\.\d+\+\d+$`, exactly one match required, so a release bump no
+longer breaks 01-identity):
 
     == scripts/make_identity_patch.py
-    make_identity_patch: pubspec.yaml: expected 1 of 'version: 3.1.1+30000165\n', found 0
+    make_identity_patch: test/playback/remote_media_notification_service_test.dart: file missing in upstream (edit anchor "expect(active.activityLabel, 'Watching on Moonfin');")
     FAILED: scripts/make_identity_patch.py did not regenerate against 3.1.0
 
-Expected: upstream's `pubspec.yaml` says `version: 3.1.0+30000163` at 3.1.0. That anchor
-is the version line, which changes on every release, so every update starts by changing the
-old version in `make_identity_patch.py` (line with `"version: 3.1.1+30000165\n"`) to the
-new tag's. Going backwards to 3.1.0 is not a supported direction (the patches were authored
-against 3.1.1); the failure is the intended loud one.
+This is a real structural difference, not a version bump: that test file was added after 3.1.0,
+and 01-identity edits it. Going backwards to 3.1.0 is therefore not supported (the patches were
+authored against 3.1.1), and the failure is the intended loud one. Moving forward, expect
+failures like this only when upstream renames, moves or rewrites something we edit.
