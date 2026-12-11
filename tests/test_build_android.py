@@ -40,6 +40,7 @@ def test_uses_strict_mode_and_homebrew_like_test_sh():
 def test_build_command_flags():
     t = text()
     assert "flutter build apk --release --flavor mobile" in t
+    assert "--android-skip-build-dependency-validation" in t
     for define in ("SOULFLIX_SERVER_URL", "DISTRIBUTION_CHANNEL=apk",
                    "SOULFLIX_UPDATE_URL", "SOULFLIX_UPDATE_CODE"):
         assert f"--dart-define={define}" in t, define

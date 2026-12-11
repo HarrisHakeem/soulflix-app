@@ -293,7 +293,10 @@ do_build() {
   : > "$stamp"
 
   say "flutter build apk --release --flavor $FLAVOR (SOULFLIX_SERVER_URL=<hidden>)"
+  # Moonfin 3.1.1 pins Android Gradle Plugin 9.1.0; Flutter 3.50 asks for >= 9.1.1.
+  # Upstream ships with 9.1.0, so skip that version gate rather than patch Gradle.
   (cd build && flutter build apk --release --flavor mobile \
+    --android-skip-build-dependency-validation \
     --dart-define=SOULFLIX_SERVER_URL="$url" \
     --dart-define=DISTRIBUTION_CHANNEL=apk \
     --dart-define=SOULFLIX_UPDATE_URL="$update_url" \
