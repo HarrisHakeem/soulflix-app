@@ -107,6 +107,10 @@ PATCH_TEXT = PATCH.read_text() if PATCH.exists() else ""
     # My List (Favorites) rows.
     "+      HomeSectionType.favoriteMovies => 'My List · Movies',",
     "+      HomeSectionType.favoriteSeries => 'My List · Series',",
+    # Upstream tests keep their coverage.
+    "+      for (var i = 0; i < 6; i++) {",
+    "+          matching: find.text('Add Moonbase to your server'),",
+    "+      expect(gates.resolvePins(''), [",
     # Integrations.
     "+  bool get enabled => _store.getBool(_userKey('enabled')) ?? true;",
 ])

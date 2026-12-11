@@ -364,6 +364,12 @@ def upstream_test_edits(root: Path) -> None:
          "      // which this account doesn't have, so only Search is left.\n"
          "      expect(gates.resolvePins(prefs.get(UserPreferences.bottomNavbarTabs)), [\n"
          "        BottomNavTab.search,\n"
+         "      ]);\n"
+         "      // Automatic pins still follow the toggles.\n"
+         "      expect(gates.resolvePins(''), [\n"
+         "        BottomNavTab.search,\n"
+         "        BottomNavTab.libraries,\n"
+         "        BottomNavTab.genres,\n"
          "      ]);\n")
     edit(root, "test/ui/widgets/bottom_nav/bottom_nav_fakes.dart",
          "  await prefs.set(UserPreferences.bottomNavbarStyle, style);\n"
@@ -389,13 +395,30 @@ def upstream_test_edits(root: Path) -> None:
          "      await prefs.set(pref, false);\n"
          "    }\n\n"
          "    final session = _MockSessionRepository();\n")
-    # SOULFLIX is the first theme and the selected one, so the walk from it to
-    # the Moonbase row passes all five themes.
+    # Under flutter test the platform is Android, so upstream starts on Moonfin
+    # (index 0 of 4): 3 presses down the themes, then the Playback header and
+    # the Moonbase row. SOULFLIX is inserted first and selected, so it is one
+    # more theme to pass: 6. The focus check makes a wrong count fail here
+    # rather than on the dialog text.
     edit(root, "test/ui/setup_wizard_screen_test.dart",
          "      for (var i = 0; i < 5; i++) {\n"
-         "        await press(tester, LogicalKeyboardKey.arrowDown);\n",
-         "      for (var i = 0; i < 8; i++) {\n"
-         "        await press(tester, LogicalKeyboardKey.arrowDown);\n")
+         "        await press(tester, LogicalKeyboardKey.arrowDown);\n"
+         "      }\n"
+         "      await press(tester, LogicalKeyboardKey.enter);\n",
+         "      // SOULFLIX adds a theme ahead of the others, so one more press.\n"
+         "      for (var i = 0; i < 6; i++) {\n"
+         "        await press(tester, LogicalKeyboardKey.arrowDown);\n"
+         "      }\n"
+         "      final focused = FocusManager.instance.primaryFocus?.context;\n"
+         "      expect(\n"
+         "        find.descendant(\n"
+         "          of: find.byElementPredicate((e) => e == focused),\n"
+         "          matching: find.text('Add Moonbase to your server'),\n"
+         "        ),\n"
+         "        findsOneWidget,\n"
+         "        reason: 'the Moonbase row should hold focus before Enter',\n"
+         "      );\n"
+         "      await press(tester, LogicalKeyboardKey.enter);\n")
 
 
 def all_edits(root: Path, theme: dict, cfg: dict) -> None:

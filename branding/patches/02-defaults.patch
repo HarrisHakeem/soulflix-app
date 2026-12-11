@@ -483,10 +483,10 @@ index b61e6eb3514516e9b945935d771cdb4b302a42a7..6a96e3de8c8eab0640e2c5b4671825ef
      final session = _MockSessionRepository();
      when(() => session.activeUserId).thenReturn('user1');
 diff --git a/test/preference/bottom_nav_tabs_test.dart b/test/preference/bottom_nav_tabs_test.dart
-index 125c3dc752264b8adc0d15ca8855348b82031251..f4c177b08d86b0d05ab2c9f429041d65f1409631 100644
+index 125c3dc752264b8adc0d15ca8855348b82031251..1f039ae5e0f35c0bac7d356d2e5b7483c243264c 100644
 --- a/test/preference/bottom_nav_tabs_test.dart
 +++ b/test/preference/bottom_nav_tabs_test.dart
-@@ -158,10 +158,10 @@ void main() {
+@@ -158,8 +158,14 @@ void main() {
          prefs,
          seerrAvailable: false,
        );
@@ -494,24 +494,38 @@ index 125c3dc752264b8adc0d15ca8855348b82031251..f4c177b08d86b0d05ab2c9f429041d65
 +      // which this account doesn't have, so only Search is left.
        expect(gates.resolvePins(prefs.get(UserPreferences.bottomNavbarTabs)), [
          BottomNavTab.search,
--        BottomNavTab.libraries,
--        BottomNavTab.genres,
++      ]);
++      // Automatic pins still follow the toggles.
++      expect(gates.resolvePins(''), [
++        BottomNavTab.search,
+         BottomNavTab.libraries,
+         BottomNavTab.genres,
        ]);
- 
-       // Other constructor steps seed their own keys, so only the navbar's
 diff --git a/test/ui/setup_wizard_screen_test.dart b/test/ui/setup_wizard_screen_test.dart
-index c7caebbee45b60d37d1ddfe942f5756948f2a04d..c823bebb8501e7e97eda8b0606f7cd25e269eede 100644
+index c7caebbee45b60d37d1ddfe942f5756948f2a04d..5cb52f0b666b578973777c45d9b7489583ec4404 100644
 --- a/test/ui/setup_wizard_screen_test.dart
 +++ b/test/ui/setup_wizard_screen_test.dart
-@@ -282,7 +282,7 @@ void main() {
+@@ -282,9 +282,19 @@ void main() {
        await toLastStep(tester);
  
        // Down the themes, past the playback languages, onto the Moonbase row.
 -      for (var i = 0; i < 5; i++) {
-+      for (var i = 0; i < 8; i++) {
++      // SOULFLIX adds a theme ahead of the others, so one more press.
++      for (var i = 0; i < 6; i++) {
          await press(tester, LogicalKeyboardKey.arrowDown);
        }
++      final focused = FocusManager.instance.primaryFocus?.context;
++      expect(
++        find.descendant(
++          of: find.byElementPredicate((e) => e == focused),
++          matching: find.text('Add Moonbase to your server'),
++        ),
++        findsOneWidget,
++        reason: 'the Moonbase row should hold focus before Enter',
++      );
        await press(tester, LogicalKeyboardKey.enter);
+       expect(find.text('Moonbase'), findsOneWidget);
+       expect(
 diff --git a/test/ui/util/home_row_title_localizer_test.dart b/test/ui/util/home_row_title_localizer_test.dart
 index 7533c3afce09204f3b742b731c701eaab18730ce..cb1730c5ce4c0dbffd160bde6ce32ac359498045 100644
 --- a/test/ui/util/home_row_title_localizer_test.dart
