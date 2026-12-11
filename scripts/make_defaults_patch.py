@@ -53,6 +53,9 @@ FILES = (
     "test/ui/widgets/bottom_nav/bottom_nav_fakes.dart",
     "test/data/services/plugin_sync_home_rows_test.dart",
     "test/ui/setup_wizard_screen_test.dart",
+    "test/ui/screens/settings/home_sections_grouping_test.dart",
+    "test/ui/screens/settings/settings_live_preview_test.dart",
+    "test/ui/theme/app_theme_controller_oled_test.dart",
 )
 
 # config.yaml bottom_tabs name -> BottomNavTab wire name (lib/preference/bottom_nav_tabs.dart).
@@ -421,12 +424,102 @@ def upstream_test_edits(root: Path) -> None:
          "      await press(tester, LogicalKeyboardKey.enter);\n")
 
 
+# Rows SOULFLIX turns on that Moonfin ships off (see pref_edits).
+_SOULFLIX_ROWS_DART = (
+    "HomeSectionType.favoriteMovies,\n"
+    "HomeSectionType.favoriteSeries,\n"
+    "HomeSectionType.sinceYouWatched1,\n"
+    "HomeSectionType.sinceYouWatched2,\n"
+    "HomeSectionType.sinceYouWatched3,\n"
+)
+
+
+def _indent(block: str, n: int) -> str:
+    return "".join(" " * n + line + "\n" for line in block.splitlines())
+
+
+def upstream_test_edits_round2(root: Path) -> None:
+    """Tests from the Mac run (checkpoint 2) that relied on Moonfin's defaults.
+
+    Each one pins the Moonfin default it was written against, so the test keeps
+    checking what it was about.
+    """
+    # Drags across Moonfin's four default rows by index.
+    g = "test/ui/screens/settings/home_sections_grouping_test.dart"
+    edit(root, g, "import 'package:moonfin/l10n/app_localizations.dart';\n",
+         "import 'package:moonfin/l10n/app_localizations.dart';\n"
+         "import 'package:moonfin/preference/home_section_config.dart';\n")
+    edit(root, g,
+         "    await prefs.set(UserPreferences.displayCollectionsRows, true);\n"
+         "    GetIt.instance.registerSingleton<UserPreferences>(prefs);\n",
+         "    await prefs.set(UserPreferences.displayCollectionsRows, true);\n"
+         "    // These tests reorder Moonfin's four default rows. SOULFLIX also turns\n"
+         "    // on My List and three Since You Watched rows, so put those back off.\n"
+         "    const soulflixRows = {\n"
+         + _indent(_SOULFLIX_ROWS_DART, 6) +
+         "    };\n"
+         "    await prefs.setHomeSectionsConfig([\n"
+         "      for (final c in HomeSectionConfig.defaults())\n"
+         "        soulflixRows.contains(c.type) ? c.copyWith(enabled: false) : c,\n"
+         "    ]);\n"
+         "    await prefs.set(UserPreferences.displayFavoritesRows, false);\n"
+         "    GetIt.instance.registerSingleton<UserPreferences>(prefs);\n")
+
+    lp = "test/ui/screens/settings/settings_live_preview_test.dart"
+    # Automatic pins (from the nav button switches) are what this test covers.
+    edit(root, lp,
+         "  testWidgets('the bottom navbar takes its tabs from the button switches', (\n"
+         "    tester,\n"
+         "  ) async {\n",
+         "  testWidgets('the bottom navbar takes its tabs from the button switches', (\n"
+         "    tester,\n"
+         "  ) async {\n"
+         "    // SOULFLIX pins its own tabs by default; Moonfin's automatic ones are\n"
+         "    // what follow the switches.\n"
+         "    await GetIt.instance<UserPreferences>().set(\n"
+         "      UserPreferences.bottomNavbarTabs,\n"
+         "      '',\n"
+         "    );\n")
+    # homeRows() means "only these rows": a saved layout gets missing built-ins
+    # appended with their default state, and SOULFLIX's are on.
+    edit(root, lp,
+         "            for (final (order, type) in on.indexed)\n"
+         "              HomeSectionConfig(type: type, order: order),\n"
+         "          ]),\n",
+         "            for (final (order, type) in on.indexed)\n"
+         "              HomeSectionConfig(type: type, order: order),\n"
+         "            // SOULFLIX turns these on by default; keep them out.\n"
+         "            for (final type in const [\n"
+         + _indent(_SOULFLIX_ROWS_DART, 14) +
+         "            ])\n"
+         "              if (!on.contains(type))\n"
+         "                HomeSectionConfig(\n"
+         "                  type: type,\n"
+         "                  enabled: false,\n"
+         "                  order: on.length + type.index,\n"
+         "                ),\n"
+         "          ]),\n")
+
+    # Full crush of surface and card is the non-glass behaviour; glass themes
+    # (SOULFLIX included) keep their panes by design (oled_derivation.dart).
+    edit(root, "test/ui/theme/app_theme_controller_oled_test.dart",
+         "  await store.init();\n  return UserPreferences(store);\n}\n",
+         "  await store.init();\n"
+         "  final prefs = UserPreferences(store);\n"
+         "  // Written against Moonfin's flat default theme. SOULFLIX's is glass,\n"
+         "  // which OLED Mode deliberately crushes only halfway.\n"
+         "  await prefs.set(UserPreferences.visualTheme, VisualThemeId.moonfin);\n"
+         "  return prefs;\n"
+         "}\n")
+
+
 def all_edits(root: Path, theme: dict, cfg: dict) -> None:
     theme_edits(root, theme, cfg["app_name"])
     pref_edits(root, list(cfg["bottom_tabs"]))
     my_list_edits(root)
     l10n_edits(root)
     upstream_test_edits(root)
+    upstream_test_edits_round2(root)
 
 
 # --- driver -------------------------------------------------------------------

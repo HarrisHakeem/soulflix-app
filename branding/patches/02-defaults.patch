@@ -501,6 +501,77 @@ index 125c3dc752264b8adc0d15ca8855348b82031251..1f039ae5e0f35c0bac7d356d2e5b7483
          BottomNavTab.libraries,
          BottomNavTab.genres,
        ]);
+diff --git a/test/ui/screens/settings/home_sections_grouping_test.dart b/test/ui/screens/settings/home_sections_grouping_test.dart
+index b7fe18de67300e9d4c2eeacf7b42a4146a53ddb9..d6fd9408d0ded865217810dc1d61c202a311c62a 100644
+--- a/test/ui/screens/settings/home_sections_grouping_test.dart
++++ b/test/ui/screens/settings/home_sections_grouping_test.dart
+@@ -8,6 +8,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
+ import 'package:mocktail/mocktail.dart';
+ import 'package:moonfin/data/services/plugin_sync_service.dart';
+ import 'package:moonfin/l10n/app_localizations.dart';
++import 'package:moonfin/preference/home_section_config.dart';
+ import 'package:moonfin/preference/preference_constants.dart';
+ import 'package:moonfin/preference/seerr_preferences.dart';
+ import 'package:moonfin/preference/user_preferences.dart';
+@@ -50,6 +51,20 @@ void main() {
+     await store.init();
+     prefs = UserPreferences(store);
+     await prefs.set(UserPreferences.displayCollectionsRows, true);
++    // These tests reorder Moonfin's four default rows. SOULFLIX also turns
++    // on My List and three Since You Watched rows, so put those back off.
++    const soulflixRows = {
++      HomeSectionType.favoriteMovies,
++      HomeSectionType.favoriteSeries,
++      HomeSectionType.sinceYouWatched1,
++      HomeSectionType.sinceYouWatched2,
++      HomeSectionType.sinceYouWatched3,
++    };
++    await prefs.setHomeSectionsConfig([
++      for (final c in HomeSectionConfig.defaults())
++        soulflixRows.contains(c.type) ? c.copyWith(enabled: false) : c,
++    ]);
++    await prefs.set(UserPreferences.displayFavoritesRows, false);
+     GetIt.instance.registerSingleton<UserPreferences>(prefs);
+ 
+     final items = _MockItemsApi();
+diff --git a/test/ui/screens/settings/settings_live_preview_test.dart b/test/ui/screens/settings/settings_live_preview_test.dart
+index ed4a17c709c29e26f168f34a39cf2b42fe411520..f48915fe2e2035bee077573c5c29f0ed7c3c1750 100644
+--- a/test/ui/screens/settings/settings_live_preview_test.dart
++++ b/test/ui/screens/settings/settings_live_preview_test.dart
+@@ -2356,6 +2356,12 @@ void main() {
+   testWidgets('the bottom navbar takes its tabs from the button switches', (
+     tester,
+   ) async {
++    // SOULFLIX pins its own tabs by default; Moonfin's automatic ones are
++    // what follow the switches.
++    await GetIt.instance<UserPreferences>().set(
++      UserPreferences.bottomNavbarTabs,
++      '',
++    );
+     debugDefaultTargetPlatformOverride = TargetPlatform.android;
+     PlatformDetection.setInterfaceLayout(InterfaceLayout.phone);
+     SetupPreviewData.debugOverride = ValueNotifier(_fakeItems());
+@@ -3950,6 +3956,20 @@ void main() {
+           HomeSectionConfig.toJsonString([
+             for (final (order, type) in on.indexed)
+               HomeSectionConfig(type: type, order: order),
++            // SOULFLIX turns these on by default; keep them out.
++            for (final type in const [
++              HomeSectionType.favoriteMovies,
++              HomeSectionType.favoriteSeries,
++              HomeSectionType.sinceYouWatched1,
++              HomeSectionType.sinceYouWatched2,
++              HomeSectionType.sinceYouWatched3,
++            ])
++              if (!on.contains(type))
++                HomeSectionConfig(
++                  type: type,
++                  enabled: false,
++                  order: on.length + type.index,
++                ),
+           ]),
+         );
+ 
 diff --git a/test/ui/setup_wizard_screen_test.dart b/test/ui/setup_wizard_screen_test.dart
 index c7caebbee45b60d37d1ddfe942f5756948f2a04d..5cb52f0b666b578973777c45d9b7489583ec4404 100644
 --- a/test/ui/setup_wizard_screen_test.dart
@@ -526,6 +597,23 @@ index c7caebbee45b60d37d1ddfe942f5756948f2a04d..5cb52f0b666b578973777c45d9b74895
        await press(tester, LogicalKeyboardKey.enter);
        expect(find.text('Moonbase'), findsOneWidget);
        expect(
+diff --git a/test/ui/theme/app_theme_controller_oled_test.dart b/test/ui/theme/app_theme_controller_oled_test.dart
+index b08a712ebad10f655b71a305de5b50bd58e3c074..7a1ce9eb91e2283a4e08f26cfdd3188af7520e17 100644
+--- a/test/ui/theme/app_theme_controller_oled_test.dart
++++ b/test/ui/theme/app_theme_controller_oled_test.dart
+@@ -18,7 +18,11 @@ Future<UserPreferences> _prefs() async {
+   });
+   final store = PreferenceStore();
+   await store.init();
+-  return UserPreferences(store);
++  final prefs = UserPreferences(store);
++  // Written against Moonfin's flat default theme. SOULFLIX's is glass,
++  // which OLED Mode deliberately crushes only halfway.
++  await prefs.set(UserPreferences.visualTheme, VisualThemeId.moonfin);
++  return prefs;
+ }
+ 
+ void main() {
 diff --git a/test/ui/util/home_row_title_localizer_test.dart b/test/ui/util/home_row_title_localizer_test.dart
 index 7533c3afce09204f3b742b731c701eaab18730ce..cb1730c5ce4c0dbffd160bde6ce32ac359498045 100644
 --- a/test/ui/util/home_row_title_localizer_test.dart

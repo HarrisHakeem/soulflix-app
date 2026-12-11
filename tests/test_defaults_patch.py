@@ -111,6 +111,10 @@ PATCH_TEXT = PATCH.read_text() if PATCH.exists() else ""
     "+      for (var i = 0; i < 6; i++) {",
     "+          matching: find.text('Add Moonbase to your server'),",
     "+      expect(gates.resolvePins(''), [",
+    "+  await prefs.set(UserPreferences.visualTheme, VisualThemeId.moonfin);",
+    "+        soulflixRows.contains(c.type) ? c.copyWith(enabled: false) : c,",
+    "+            // SOULFLIX turns these on by default; keep them out.",
+    "+      UserPreferences.bottomNavbarTabs,",
     # Integrations.
     "+  bool get enabled => _store.getBool(_userKey('enabled')) ?? true;",
 ])
