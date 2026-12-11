@@ -83,3 +83,11 @@ def test_leftover_user_visible_literals_rebranded():
                  "+      title: nowPlaying['Name'] as String? ?? 'SOULFLIX',",
                  "+        return const DBusString('SOULFLIX');"):
         assert line in patch, line
+
+
+def test_silo_refusal_source_text_matches_the_en_string():
+    """silo_strings_test.dart: en.siloPlaybackUpdateRequired == siloUpgradeRequiredMessage."""
+    patch = (REPO / "branding" / "patches" / "01-identity.patch").read_text()
+    new = "This Silo server needs a newer version of SOULFLIX to play."
+    assert f"+    '{new}';" in patch
+    assert f'+  "siloPlaybackUpdateRequired": "{new}",' in patch

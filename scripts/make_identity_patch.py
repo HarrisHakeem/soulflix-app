@@ -247,6 +247,12 @@ def identity_edits(root: Path, app_name: str, bundle_id: str) -> None:
         edit(root, f"lib/l10n/{f.name}", "String get appTitle => 'Moonfin';",
              f"String get appTitle => '{app_name}';", count=None)
     rebrand_en_l10n(root, app_name)
+    # The player recognises playback_silo's fixed refusal text and swaps in
+    # l10n.siloPlaybackUpdateRequired; test/l10n/silo_strings_test.dart checks
+    # both say the same in English, so the source text follows the .arb.
+    edit(root, "packages/playback_silo/lib/src/silo_media_stream_resolver.dart",
+         "'This Silo server needs a newer version of Moonfin to play.';",
+         f"'This Silo server needs a newer version of {app_name} to play.';")
     # Upstream's own tests that expect the English strings changed above.
     edit(root, "test/ui/widgets/playback/playback_tab_title_test.dart",
          "Moonfin');", f"{app_name}');", count=4)

@@ -3591,6 +3591,16 @@ index d7e98a24c8d974dd0f8e1420da10d3d90fa61e95..b3a5732c2627b7b98927bc0cf6e8b47b
            connected: _searchConnected,
          ),
        );
+diff --git a/packages/playback_silo/lib/src/silo_media_stream_resolver.dart b/packages/playback_silo/lib/src/silo_media_stream_resolver.dart
+index 3bd1a0fa8ab8ca3d3f53f50369231fca8b105cbb..ee12697ecb94d8b5b78860c600d80a9790b43757 100644
+--- a/packages/playback_silo/lib/src/silo_media_stream_resolver.dart
++++ b/packages/playback_silo/lib/src/silo_media_stream_resolver.dart
+@@ -699,4 +699,4 @@ const siloPlaybackUnavailableMessage =
+ /// Shown when Silo answers `426` or `410 client_upgrade_required`: it no
+ /// longer speaks the playback protocol or API this build does.
+ const siloUpgradeRequiredMessage =
+-    'This Silo server needs a newer version of Moonfin to play.';
++    'This Silo server needs a newer version of SOULFLIX to play.';
 diff --git a/pubspec.yaml b/pubspec.yaml
 index 834e82f3d4261e5f4ddb7f1498b2f68851108b39..5e22786bac48e092179f6c75db814ebf5391ef77 100644
 --- a/pubspec.yaml
