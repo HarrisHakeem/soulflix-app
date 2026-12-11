@@ -4,3 +4,4 @@ branding/private.env
 __pycache__/
 .pytest_cache/
 build-logs/
+.venv/
